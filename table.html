@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0B1220">
+<title>Hail Marys Table Game v0.1 alpha</title>
+<!--
+  HAIL MARYS - TABLE GAME  v0.1 alpha  (the feel test)
+  One file. A tablet is the field (HOST). Two phones are the pads (JOIN).
+  No football yet: one O and one X playing tag, to prove the three-device link
+  and to find which steering style feels right.
+  Text rule for this file: nothing the player reads is under 16 CSS px (12 pt),
+  and text never shrinks to fit.
+-->
+<style>
+:root{--bg:#0B1220;--ink:#F0EDE6;--dim:#B4BECC;--gold:#F2B63C;--blue:#5BC0F0;--line:#33445F;--warn:#F5A07A;--ok:#86E08F;--btn:#22304A;--me:#F2B63C}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;font-size:18px;line-height:1.3;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;top:0;left:0;right:0;bottom:0;height:100dvh;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+.hide{display:none!important}
+.scr{position:absolute;top:0;left:0;right:0;bottom:0;display:none}
+.scr.on{display:block}
+.col{height:100%;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:14px;padding:max(20px,env(safe-area-inset-top)) 20px max(20px,env(safe-area-inset-bottom));touch-action:pan-y}
+.col>*{flex:0 0 auto;width:min(460px,100%)}
+h1{font-size:44px;margin:8px 0 0;text-align:center;letter-spacing:2px;color:var(--gold)}
+h2{font-size:30px;margin:8px 0 0;text-align:center}
+.sub{font-size:22px;text-align:center;color:var(--dim);margin-bottom:8px}
+button{font:inherit;color:var(--ink);background:var(--btn);border:2px solid var(--line);border-radius:14px;padding:12px 16px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.45}
+button.big{font-size:24px;font-weight:800;padding:18px}
+button.big small{display:block;font-size:17px;font-weight:500;color:var(--dim);margin-top:4px}
+button.go{background:#2B7A45;border-color:#49A866}
+button.mid{font-size:18px}
+button.ver{background:none;border:none;color:var(--dim);font-size:18px}
+button.on{background:#3A5A8C;border-color:var(--blue)}
+.c1{color:var(--gold)}.c2{color:var(--blue)}
+.note{font-size:17px;color:var(--dim);text-align:center}
+.lbl{font-size:18px;text-align:center}
+.msg{min-height:26px;text-align:center;font-size:19px;color:var(--warn)}
+.msg div{margin:2px 0}
+
+/* join screen */
+#codeInp{width:100%;font:inherit;font-size:44px;font-weight:800;letter-spacing:12px;text-align:center;padding:12px;border-radius:14px;border:2px solid var(--line);background:#0F1828;color:var(--ink);-webkit-user-select:text;user-select:text}
+#joinTyped{display:flex;flex-direction:column;gap:12px}
+button.huge{font-size:34px;font-weight:900;padding:44px 16px;background:#2B7A45;border-color:#49A866;line-height:1.25}
+
+/* host and two-on-one-tablet screen */
+#cv{position:absolute;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block;touch-action:none}
+.corner{position:absolute;top:max(8px,env(safe-area-inset-top));left:8px;min-width:48px;height:48px;font-size:20px;font-weight:800;opacity:.6;padding:0 12px;z-index:5}
+.corner.right{left:auto;right:8px;font-size:17px}
+.notice{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(11,18,32,.94);border:2px solid var(--warn);border-radius:14px;padding:12px 20px;font-size:20px;font-weight:700;text-align:center;z-index:6;width:max-content;max-width:92%}
+.cover{position:absolute;top:0;left:0;right:0;bottom:0;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;text-align:center;padding:24px;z-index:20}
+.panel{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(8,13,24,.94);z-index:8;overflow-y:auto;touch-action:pan-y;display:flex;padding:16px}
+.pwrap{margin:auto;display:flex;flex-wrap:wrap;gap:22px;justify-content:center;align-items:flex-start;max-width:100%}
+.joinbox{width:300px;max-width:100%;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.code{font-size:60px;font-weight:900;letter-spacing:10px;color:var(--gold);line-height:1.05}
+.big2{font-size:26px;font-weight:800}
+#qr{width:220px;height:220px;border-radius:12px;background:#F0EDE6;image-rendering:pixelated}
+.addr{font-size:16px;color:var(--dim);word-break:break-all}
+.ctl{width:560px;max-width:100%;display:flex;flex-direction:column;gap:10px}
+.last{font-size:20px;font-weight:700;text-align:center;color:var(--ok)}
+.score{font-size:40px;font-weight:900;text-align:center;display:flex;justify-content:center;gap:14px;line-height:1.1}
+.prow{border:2px solid var(--line);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;background:rgba(19,28,46,.85)}
+.pname{font-size:21px;font-weight:800}
+.sty{display:flex;gap:8px}
+.sty button{flex:1;font-size:18px;padding:10px}
+.pst{font-size:17px;color:var(--dim);min-height:22px}
+.opts{display:flex;gap:8px;flex-wrap:wrap}
+.opts button{flex:1 1 200px;font-size:18px}
+.result{position:absolute;left:50%;transform:translateX(-50%);z-index:7;background:rgba(8,13,24,.9);border:3px solid var(--gold);border-radius:18px;padding:16px 28px;text-align:center;width:max-content;max-width:92%;pointer-events:none}
+#res1{font-size:52px;font-weight:900;line-height:1.1}
+#res2,#res3{font-size:24px;font-weight:700;margin-top:6px}
+.tune{position:absolute;top:0;right:0;bottom:0;width:min(380px,100%);background:rgba(8,13,24,.96);border-left:2px solid var(--line);z-index:12;overflow-y:auto;touch-action:pan-y;padding:14px;display:flex;flex-direction:column;gap:12px}
+.tune h3{margin:0;font-size:22px}
+.sl{display:flex;flex-direction:column;gap:2px}
+.sl .h{display:flex;justify-content:space-between;gap:8px;font-size:17px}
+.sl .u{color:var(--dim);font-size:16px}
+.sl input{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;margin:0}
+.sl input::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--line)}
+.sl input::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:28px;height:28px;border-radius:50%;background:var(--gold);border:2px solid var(--bg);margin-top:-10px}
+.sl input::-moz-range-track{height:8px;border-radius:4px;background:var(--line)}
+.sl input::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--gold);border:2px solid var(--bg)}
+.tline{font-size:16px;color:var(--dim)}
+#tuneOut{width:100%;height:230px;font:16px/1.35 ui-monospace,Menlo,Consolas,monospace;background:#0F1828;color:var(--ink);border:2px solid var(--line);border-radius:10px;padding:8px;-webkit-user-select:text;user-select:text}
+
+/* two-on-one-tablet pads: one strip at each short end */
+.lpad{position:absolute;top:0;bottom:0;display:flex;flex-direction:column;gap:10px;padding:30px 10px;z-index:3;touch-action:none}
+#lp1{left:0;padding-left:28px}
+#lp2{right:0;padding-right:28px;flex-direction:column-reverse}
+.lpad>div{border:3px solid;border-radius:16px;display:flex;align-items:center;justify-content:center;touch-action:none;overflow:hidden;background:rgba(19,28,46,.6)}
+#lp1>div{border-color:var(--gold)}
+#lp2>div{border-color:var(--blue)}
+.lpad .zsteer{flex:62}
+.lpad .zsprint{flex:38;border-style:dashed}
+.lpad .zall{flex:1}
+.lpad span{font-size:17px;font-weight:800;white-space:nowrap;pointer-events:none;opacity:.9}
+#lp1 span{transform:rotate(90deg)}
+#lp2 span{transform:rotate(-90deg)}
+.lpad.sA .zall,.lpad.sB .zsteer,.lpad.sB .zsprint{display:none}
+
+/* phone pad: the stroke area sits in from every edge so the phone's own edge swipes don't fire */
+#pad{background:var(--bg)}
+#padzone{position:absolute;top:max(72px,env(safe-area-inset-top));bottom:max(32px,env(safe-area-inset-bottom));left:max(32px,env(safe-area-inset-left));right:max(32px,env(safe-area-inset-right));display:flex;gap:12px;touch-action:none}
+#padzone.lefty{flex-direction:row-reverse}
+#padzone>div{border:3px solid var(--me);border-radius:22px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:14px;gap:2px;touch-action:none;background:rgba(19,28,46,.6)}
+#padzone .zsteer{flex:62}
+#padzone .zsprint{flex:38;border-style:dashed}
+#padzone .zall{flex:1}
+#padzone.sA .zall,#padzone.sB .zsteer,#padzone.sB .zsprint{display:none}
+#padzone span{pointer-events:none;font-size:18px;font-weight:700;color:var(--dim)}
+#padzone span.t{font-size:22px;font-weight:900;color:var(--ink)}
+#padLetter{position:absolute;top:0;left:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:44vmin;font-weight:900;opacity:.22;pointer-events:none;color:var(--me)}
+#padRole{position:absolute;top:max(18px,env(safe-area-inset-top));left:0;right:0;text-align:center;font-size:30px;font-weight:900;pointer-events:none;color:var(--me)}
+.pinfo{position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(8,13,24,.97);z-index:5;overflow-y:auto;touch-action:pan-y;display:flex}
+.pinfo .in{margin:auto;width:min(440px,100%);padding:20px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.pl1{font-size:34px;font-weight:900;color:var(--me)}
+.pl2{font-size:24px;font-weight:800}
+.pl3{font-size:19px;color:var(--dim)}
+.pbig{font-size:38px;font-weight:900;color:var(--ok);line-height:1.1}
+</style>
+</head>
+<body>
+
+<div id="title" class="scr on">
+  <div class="col">
+    <h1>HAIL MARYS</h1>
+    <div class="sub">Table Game</div>
+    <button id="bHost" class="big">HOST<small>This screen is the field</small></button>
+    <button id="bJoin" class="big">JOIN<small>This phone is a pad</small></button>
+    <button id="bLocal" class="big">TWO ON THIS TABLET<small>No phones</small></button>
+    <button id="bSound" class="mid">Sound: ON</button>
+    <div id="claudeNote" class="hide"><div class="note">On this Claude link only TWO ON THIS TABLET works.</div><div class="note">Phones link from the GitHub copy of this page.</div></div>
+    <button id="bVer" class="ver">v0.1 alpha</button>
+    <button id="bDevKeep" class="mid hide">Keep developer menu on: OFF</button>
+  </div>
+</div>
+
+<div id="join" class="scr">
+  <div class="col">
+    <h2>JOIN A GAME</h2>
+    <div id="joinTyped">
+      <div class="lbl">Type the four digits shown on the tablet.</div>
+      <input id="codeInp" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" aria-label="Game code">
+      <button id="bJoinGo" class="big go">JOIN</button>
+    </div>
+    <button id="bTapJoin" class="huge hide">TAP TO JOIN<br><span id="tapCode"></span></button>
+    <div id="joinMsg" class="msg"></div>
+    <div class="note">Best on the same Wi-Fi or a phone hotspot.</div>
+    <div class="note">Turn off VPNs.</div>
+    <button id="bJoinBack" class="mid">BACK</button>
+  </div>
+</div>
+
+<div id="game" class="scr">
+  <canvas id="cv"></canvas>
+  <div id="lp1" class="lpad sB hide">
+    <div class="zsteer"><span>STEER</span></div>
+    <div class="zsprint"><span>SPRINT</span></div>
+    <div class="zall"><span>STROKE TO RUN</span></div>
+  </div>
+  <div id="lp2" class="lpad sB hide">
+    <div class="zsteer"><span>STEER</span></div>
+    <div class="zsprint"><span>SPRINT</span></div>
+    <div class="zall"><span>STROKE TO RUN</span></div>
+  </div>
+  <button id="bPause" class="corner hide" aria-label="Pause">II</button>
+  <button id="bTuneC" class="corner right hide">TUNE</button>
+  <div id="notice" class="notice hide"></div>
+  <div id="result" class="result hide"><div id="res1"></div><div id="res2"></div><div id="res3"></div></div>
+  <div id="panel" class="panel hide"></div>
+  <div id="pause" class="panel hide"></div>
+  <div id="tune" class="tune hide"></div>
+  <div id="rotate" class="cover hide"><div>Turn this screen sideways.</div></div>
+</div>
+
+<div id="pad" class="scr">
+  <div id="padzone" class="sB">
+    <div class="zsteer" id="zSteer"><span class="t">STEER</span><span>Push and hold</span></div>
+    <div class="zsprint" id="zSprint"><span class="t">SPRINT</span><span>Rub</span></div>
+    <div class="zall" id="zAll"><span class="t">STROKE TO RUN</span></div>
+  </div>
+  <div id="padLetter"></div>
+  <div id="padRole"></div>
+  <div id="pinfo" class="pinfo"><div class="in" id="pinfoIn"></div></div>
+</div>
+<script>
+/* ===== third-party: qrcode-generator 2.0.4 by Kazuhiko Arase, MIT licence (http://www.d-project.com/). Draws the QR code. Minified; do not edit. ===== */
+var qrcode=function(){var t=function(t,r){var e=t,n=g[r],o=null,i=0,a=null,u=[],f={},c=function(t,r){o=function(t){for(var r=new Array(t),e=0;e<t;e+=1){r[e]=new Array(t);for(var n=0;n<t;n+=1)r[e][n]=null}return r}(i=4*e+17),l(0,0),l(i-7,0),l(0,i-7),s(),h(),d(t,r),e>=7&&v(t),null==a&&(a=p(e,n,u)),w(a,r)},l=function(t,r){for(var e=-1;e<=7;e+=1)if(!(t+e<=-1||i<=t+e))for(var n=-1;n<=7;n+=1)r+n<=-1||i<=r+n||(o[t+e][r+n]=0<=e&&e<=6&&(0==n||6==n)||0<=n&&n<=6&&(0==e||6==e)||2<=e&&e<=4&&2<=n&&n<=4)},h=function(){for(var t=8;t<i-8;t+=1)null==o[t][6]&&(o[t][6]=t%2==0);for(var r=8;r<i-8;r+=1)null==o[6][r]&&(o[6][r]=r%2==0)},s=function(){for(var t=B.getPatternPosition(e),r=0;r<t.length;r+=1)for(var n=0;n<t.length;n+=1){var i=t[r],a=t[n];if(null==o[i][a])for(var u=-2;u<=2;u+=1)for(var f=-2;f<=2;f+=1)o[i+u][a+f]=-2==u||2==u||-2==f||2==f||0==u&&0==f}},v=function(t){for(var r=B.getBCHTypeNumber(e),n=0;n<18;n+=1){var a=!t&&1==(r>>n&1);o[Math.floor(n/3)][n%3+i-8-3]=a}for(n=0;n<18;n+=1){a=!t&&1==(r>>n&1);o[n%3+i-8-3][Math.floor(n/3)]=a}},d=function(t,r){for(var e=n<<3|r,a=B.getBCHTypeInfo(e),u=0;u<15;u+=1){var f=!t&&1==(a>>u&1);u<6?o[u][8]=f:u<8?o[u+1][8]=f:o[i-15+u][8]=f}for(u=0;u<15;u+=1){f=!t&&1==(a>>u&1);u<8?o[8][i-u-1]=f:u<9?o[8][15-u-1+1]=f:o[8][15-u-1]=f}o[i-8][8]=!t},w=function(t,r){for(var e=-1,n=i-1,a=7,u=0,f=B.getMaskFunction(r),c=i-1;c>0;c-=2)for(6==c&&(c-=1);;){for(var g=0;g<2;g+=1)if(null==o[n][c-g]){var l=!1;u<t.length&&(l=1==(t[u]>>>a&1)),f(n,c-g)&&(l=!l),o[n][c-g]=l,-1==(a-=1)&&(u+=1,a=7)}if((n+=e)<0||i<=n){n-=e,e=-e;break}}},p=function(t,r,e){for(var n=A.getRSBlocks(t,r),o=b(),i=0;i<e.length;i+=1){var a=e[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var u=0;for(i=0;i<n.length;i+=1)u+=n[i].dataCount;if(o.getLengthInBits()>8*u)throw"code length overflow. ("+o.getLengthInBits()+">"+8*u+")";for(o.getLengthInBits()+4<=8*u&&o.put(0,4);o.getLengthInBits()%8!=0;)o.putBit(!1);for(;!(o.getLengthInBits()>=8*u||(o.put(236,8),o.getLengthInBits()>=8*u));)o.put(17,8);return function(t,r){for(var e=0,n=0,o=0,i=new Array(r.length),a=new Array(r.length),u=0;u<r.length;u+=1){var f=r[u].dataCount,c=r[u].totalCount-f;n=Math.max(n,f),o=Math.max(o,c),i[u]=new Array(f);for(var g=0;g<i[u].length;g+=1)i[u][g]=255&t.getBuffer()[g+e];e+=f;var l=B.getErrorCorrectPolynomial(c),h=k(i[u],l.getLength()-1).mod(l);for(a[u]=new Array(l.getLength()-1),g=0;g<a[u].length;g+=1){var s=g+h.getLength()-a[u].length;a[u][g]=s>=0?h.getAt(s):0}}var v=0;for(g=0;g<r.length;g+=1)v+=r[g].totalCount;var d=new Array(v),w=0;for(g=0;g<n;g+=1)for(u=0;u<r.length;u+=1)g<i[u].length&&(d[w]=i[u][g],w+=1);for(g=0;g<o;g+=1)for(u=0;u<r.length;u+=1)g<a[u].length&&(d[w]=a[u][g],w+=1);return d}(o,n)};f.addData=function(t,r){var e=null;switch(r=r||"Byte"){case"Numeric":e=M(t);break;case"Alphanumeric":e=x(t);break;case"Byte":e=m(t);break;case"Kanji":e=L(t);break;default:throw"mode:"+r}u.push(e),a=null},f.isDark=function(t,r){if(t<0||i<=t||r<0||i<=r)throw t+","+r;return o[t][r]},f.getModuleCount=function(){return i},f.make=function(){if(e<1){for(var t=1;t<40;t++){for(var r=A.getRSBlocks(t,n),o=b(),i=0;i<u.length;i++){var a=u[i];o.put(a.getMode(),4),o.put(a.getLength(),B.getLengthInBits(a.getMode(),t)),a.write(o)}var g=0;for(i=0;i<r.length;i++)g+=r[i].dataCount;if(o.getLengthInBits()<=8*g)break}e=t}c(!1,function(){for(var t=0,r=0,e=0;e<8;e+=1){c(!0,e);var n=B.getLostPoint(f);(0==e||t>n)&&(t=n,r=e)}return r}())},f.createTableTag=function(t,r){t=t||2;var e="";e+='<table style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: "+(r=void 0===r?4*t:r)+"px;",e+='">',e+="<tbody>";for(var n=0;n<f.getModuleCount();n+=1){e+="<tr>";for(var o=0;o<f.getModuleCount();o+=1)e+='<td style="',e+=" border-width: 0px; border-style: none;",e+=" border-collapse: collapse;",e+=" padding: 0px; margin: 0px;",e+=" width: "+t+"px;",e+=" height: "+t+"px;",e+=" background-color: ",e+=f.isDark(n,o)?"#000000":"#ffffff",e+=";",e+='"/>';e+="</tr>"}return e+="</tbody>",e+="</table>"},f.createSvgTag=function(t,r,e,n){var o={};"object"==typeof arguments[0]&&(t=(o=arguments[0]).cellSize,r=o.margin,e=o.alt,n=o.title),t=t||2,r=void 0===r?4*t:r,(e="string"==typeof e?{text:e}:e||{}).text=e.text||null,e.id=e.text?e.id||"qrcode-description":null,(n="string"==typeof n?{text:n}:n||{}).text=n.text||null,n.id=n.text?n.id||"qrcode-title":null;var i,a,u,c,g=f.getModuleCount()*t+2*r,l="";for(c="l"+t+",0 0,"+t+" -"+t+",0 0,-"+t+"z ",l+='<svg version="1.1" xmlns="http://www.w3.org/2000/svg"',l+=o.scalable?"":' width="'+g+'px" height="'+g+'px"',l+=' viewBox="0 0 '+g+" "+g+'" ',l+=' preserveAspectRatio="xMinYMin meet"',l+=n.text||e.text?' role="img" aria-labelledby="'+y([n.id,e.id].join(" ").trim())+'"':"",l+=">",l+=n.text?'<title id="'+y(n.id)+'">'+y(n.text)+"</title>":"",l+=e.text?'<description id="'+y(e.id)+'">'+y(e.text)+"</description>":"",l+='<rect width="100%" height="100%" fill="white" cx="0" cy="0"/>',l+='<path d="',a=0;a<f.getModuleCount();a+=1)for(u=a*t+r,i=0;i<f.getModuleCount();i+=1)f.isDark(a,i)&&(l+="M"+(i*t+r)+","+u+c);return l+='" stroke="transparent" fill="black"/>',l+="</svg>"},f.createDataURL=function(t,r){t=t||2,r=void 0===r?4*t:r;var e=f.getModuleCount()*t+2*r,n=r,o=e-r;return I(e,e,function(r,e){if(n<=r&&r<o&&n<=e&&e<o){var i=Math.floor((r-n)/t),a=Math.floor((e-n)/t);return f.isDark(a,i)?0:1}return 1})},f.createImgTag=function(t,r,e){t=t||2,r=void 0===r?4*t:r;var n=f.getModuleCount()*t+2*r,o="";return o+="<img",o+=' src="',o+=f.createDataURL(t,r),o+='"',o+=' width="',o+=n,o+='"',o+=' height="',o+=n,o+='"',e&&(o+=' alt="',o+=y(e),o+='"'),o+="/>"};var y=function(t){for(var r="",e=0;e<t.length;e+=1){var n=t.charAt(e);switch(n){case"<":r+="&lt;";break;case">":r+="&gt;";break;case"&":r+="&amp;";break;case'"':r+="&quot;";break;default:r+=n}}return r};return f.createASCII=function(t,r){if((t=t||1)<2)return function(t){t=void 0===t?2:t;var r,e,n,o,i,a=1*f.getModuleCount()+2*t,u=t,c=a-t,g={"██":"█","█ ":"▀"," █":"▄","  ":" "},l={"██":"▀","█ ":"▀"," █":" ","  ":" "},h="";for(r=0;r<a;r+=2){for(n=Math.floor((r-u)/1),o=Math.floor((r+1-u)/1),e=0;e<a;e+=1)i="█",u<=e&&e<c&&u<=r&&r<c&&f.isDark(n,Math.floor((e-u)/1))&&(i=" "),u<=e&&e<c&&u<=r+1&&r+1<c&&f.isDark(o,Math.floor((e-u)/1))?i+=" ":i+="█",h+=t<1&&r+1>=c?l[i]:g[i];h+="\n"}return a%2&&t>0?h.substring(0,h.length-a-1)+Array(a+1).join("▀"):h.substring(0,h.length-1)}(r);t-=1,r=void 0===r?2*t:r;var e,n,o,i,a=f.getModuleCount()*t+2*r,u=r,c=a-r,g=Array(t+1).join("██"),l=Array(t+1).join("  "),h="",s="";for(e=0;e<a;e+=1){for(o=Math.floor((e-u)/t),s="",n=0;n<a;n+=1)i=1,u<=n&&n<c&&u<=e&&e<c&&f.isDark(o,Math.floor((n-u)/t))&&(i=0),s+=i?g:l;for(o=0;o<t;o+=1)h+=s+"\n"}return h.substring(0,h.length-1)},f.renderTo2dContext=function(t,r){r=r||2;for(var e=f.getModuleCount(),n=0;n<e;n++)for(var o=0;o<e;o++)t.fillStyle=f.isDark(n,o)?"black":"white",t.fillRect(o*r,n*r,r,r)},f};t.stringToBytes=(t.stringToBytesFuncs={default:function(t){for(var r=[],e=0;e<t.length;e+=1){var n=t.charCodeAt(e);r.push(255&n)}return r}}).default,t.createStringToBytes=function(t,r){var e=function(){for(var e=S(t),n=function(){var t=e.read();if(-1==t)throw"eof";return t},o=0,i={};;){var a=e.read();if(-1==a)break;var u=n(),f=n()<<8|n();i[String.fromCharCode(a<<8|u)]=f,o+=1}if(o!=r)throw o+" != "+r;return i}(),n="?".charCodeAt(0);return function(t){for(var r=[],o=0;o<t.length;o+=1){var i=t.charCodeAt(o);if(i<128)r.push(i);else{var a=e[t.charAt(o)];"number"==typeof a?(255&a)==a?r.push(a):(r.push(a>>>8),r.push(255&a)):r.push(n)}}return r}};var r,e,n,o,i,a=1,u=2,f=4,c=8,g={L:1,M:0,Q:3,H:2},l=0,h=1,s=2,v=3,d=4,w=5,p=6,y=7,B=(r=[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,54,78,102,126,150],[6,24,50,76,102,128,154],[6,28,54,80,106,132,158],[6,32,58,84,110,136,162],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170]],e=1335,n=7973,i=function(t){for(var r=0;0!=t;)r+=1,t>>>=1;return r},(o={}).getBCHTypeInfo=function(t){for(var r=t<<10;i(r)-i(e)>=0;)r^=e<<i(r)-i(e);return 21522^(t<<10|r)},o.getBCHTypeNumber=function(t){for(var r=t<<12;i(r)-i(n)>=0;)r^=n<<i(r)-i(n);return t<<12|r},o.getPatternPosition=function(t){return r[t-1]},o.getMaskFunction=function(t){switch(t){case l:return function(t,r){return(t+r)%2==0};case h:return function(t,r){return t%2==0};case s:return function(t,r){return r%3==0};case v:return function(t,r){return(t+r)%3==0};case d:return function(t,r){return(Math.floor(t/2)+Math.floor(r/3))%2==0};case w:return function(t,r){return t*r%2+t*r%3==0};case p:return function(t,r){return(t*r%2+t*r%3)%2==0};case y:return function(t,r){return(t*r%3+(t+r)%2)%2==0};default:throw"bad maskPattern:"+t}},o.getErrorCorrectPolynomial=function(t){for(var r=k([1],0),e=0;e<t;e+=1)r=r.multiply(k([1,C.gexp(e)],0));return r},o.getLengthInBits=function(t,r){if(1<=r&&r<10)switch(t){case a:return 10;case u:return 9;case f:case c:return 8;default:throw"mode:"+t}else if(r<27)switch(t){case a:return 12;case u:return 11;case f:return 16;case c:return 10;default:throw"mode:"+t}else{if(!(r<41))throw"type:"+r;switch(t){case a:return 14;case u:return 13;case f:return 16;case c:return 12;default:throw"mode:"+t}}},o.getLostPoint=function(t){for(var r=t.getModuleCount(),e=0,n=0;n<r;n+=1)for(var o=0;o<r;o+=1){for(var i=0,a=t.isDark(n,o),u=-1;u<=1;u+=1)if(!(n+u<0||r<=n+u))for(var f=-1;f<=1;f+=1)o+f<0||r<=o+f||0==u&&0==f||a==t.isDark(n+u,o+f)&&(i+=1);i>5&&(e+=3+i-5)}for(n=0;n<r-1;n+=1)for(o=0;o<r-1;o+=1){var c=0;t.isDark(n,o)&&(c+=1),t.isDark(n+1,o)&&(c+=1),t.isDark(n,o+1)&&(c+=1),t.isDark(n+1,o+1)&&(c+=1),0!=c&&4!=c||(e+=3)}for(n=0;n<r;n+=1)for(o=0;o<r-6;o+=1)t.isDark(n,o)&&!t.isDark(n,o+1)&&t.isDark(n,o+2)&&t.isDark(n,o+3)&&t.isDark(n,o+4)&&!t.isDark(n,o+5)&&t.isDark(n,o+6)&&(e+=40);for(o=0;o<r;o+=1)for(n=0;n<r-6;n+=1)t.isDark(n,o)&&!t.isDark(n+1,o)&&t.isDark(n+2,o)&&t.isDark(n+3,o)&&t.isDark(n+4,o)&&!t.isDark(n+5,o)&&t.isDark(n+6,o)&&(e+=40);var g=0;for(o=0;o<r;o+=1)for(n=0;n<r;n+=1)t.isDark(n,o)&&(g+=1);return e+=Math.abs(100*g/r/r-50)/5*10},o),C=function(){for(var t=new Array(256),r=new Array(256),e=0;e<8;e+=1)t[e]=1<<e;for(e=8;e<256;e+=1)t[e]=t[e-4]^t[e-5]^t[e-6]^t[e-8];for(e=0;e<255;e+=1)r[t[e]]=e;var n={glog:function(t){if(t<1)throw"glog("+t+")";return r[t]},gexp:function(r){for(;r<0;)r+=255;for(;r>=256;)r-=255;return t[r]}};return n}();function k(t,r){if(void 0===t.length)throw t.length+"/"+r;var e=function(){for(var e=0;e<t.length&&0==t[e];)e+=1;for(var n=new Array(t.length-e+r),o=0;o<t.length-e;o+=1)n[o]=t[o+e];return n}(),n={getAt:function(t){return e[t]},getLength:function(){return e.length},multiply:function(t){for(var r=new Array(n.getLength()+t.getLength()-1),e=0;e<n.getLength();e+=1)for(var o=0;o<t.getLength();o+=1)r[e+o]^=C.gexp(C.glog(n.getAt(e))+C.glog(t.getAt(o)));return k(r,0)},mod:function(t){if(n.getLength()-t.getLength()<0)return n;for(var r=C.glog(n.getAt(0))-C.glog(t.getAt(0)),e=new Array(n.getLength()),o=0;o<n.getLength();o+=1)e[o]=n.getAt(o);for(o=0;o<t.getLength();o+=1)e[o]^=C.gexp(C.glog(t.getAt(o))+r);return k(e,0).mod(t)}};return n}var A=function(){var t=[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12,7,37,13],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]],r=function(t,r){var e={};return e.totalCount=t,e.dataCount=r,e},e={};return e.getRSBlocks=function(e,n){var o=function(r,e){switch(e){case g.L:return t[4*(r-1)+0];case g.M:return t[4*(r-1)+1];case g.Q:return t[4*(r-1)+2];case g.H:return t[4*(r-1)+3];default:return}}(e,n);if(void 0===o)throw"bad rs block @ typeNumber:"+e+"/errorCorrectionLevel:"+n;for(var i=o.length/3,a=[],u=0;u<i;u+=1)for(var f=o[3*u+0],c=o[3*u+1],l=o[3*u+2],h=0;h<f;h+=1)a.push(r(c,l));return a},e}(),b=function(){var t=[],r=0,e={getBuffer:function(){return t},getAt:function(r){var e=Math.floor(r/8);return 1==(t[e]>>>7-r%8&1)},put:function(t,r){for(var n=0;n<r;n+=1)e.putBit(1==(t>>>r-n-1&1))},getLengthInBits:function(){return r},putBit:function(e){var n=Math.floor(r/8);t.length<=n&&t.push(0),e&&(t[n]|=128>>>r%8),r+=1}};return e},M=function(t){var r=a,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+2<r.length;)t.put(o(r.substring(n,n+3)),10),n+=3;n<r.length&&(r.length-n==1?t.put(o(r.substring(n,n+1)),4):r.length-n==2&&t.put(o(r.substring(n,n+2)),7))}},o=function(t){for(var r=0,e=0;e<t.length;e+=1)r=10*r+i(t.charAt(e));return r},i=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);throw"illegal char :"+t};return n},x=function(t){var r=u,e=t,n={getMode:function(){return r},getLength:function(t){return e.length},write:function(t){for(var r=e,n=0;n+1<r.length;)t.put(45*o(r.charAt(n))+o(r.charAt(n+1)),11),n+=2;n<r.length&&t.put(o(r.charAt(n)),6)}},o=function(t){if("0"<=t&&t<="9")return t.charCodeAt(0)-"0".charCodeAt(0);if("A"<=t&&t<="Z")return t.charCodeAt(0)-"A".charCodeAt(0)+10;switch(t){case" ":return 36;case"$":return 37;case"%":return 38;case"*":return 39;case"+":return 40;case"-":return 41;case".":return 42;case"/":return 43;case":":return 44;default:throw"illegal char :"+t}};return n},m=function(r){var e=f,n=t.stringToBytes(r),o={getMode:function(){return e},getLength:function(t){return n.length},write:function(t){for(var r=0;r<n.length;r+=1)t.put(n[r],8)}};return o},L=function(r){var e=c,n=t.stringToBytesFuncs.SJIS;if(!n)throw"sjis not supported.";!function(){var t=n("友");if(2!=t.length||38726!=(t[0]<<8|t[1]))throw"sjis not supported."}();var o=n(r),i={getMode:function(){return e},getLength:function(t){return~~(o.length/2)},write:function(t){for(var r=o,e=0;e+1<r.length;){var n=(255&r[e])<<8|255&r[e+1];if(33088<=n&&n<=40956)n-=33088;else{if(!(57408<=n&&n<=60351))throw"illegal char at "+(e+1)+"/"+n;n-=49472}n=192*(n>>>8&255)+(255&n),t.put(n,13),e+=2}if(e<r.length)throw"illegal char at "+(e+1)}};return i},D=function(){var t=[],r={writeByte:function(r){t.push(255&r)},writeShort:function(t){r.writeByte(t),r.writeByte(t>>>8)},writeBytes:function(t,e,n){e=e||0,n=n||t.length;for(var o=0;o<n;o+=1)r.writeByte(t[o+e])},writeString:function(t){for(var e=0;e<t.length;e+=1)r.writeByte(t.charCodeAt(e))},toByteArray:function(){return t},toString:function(){var r="";r+="[";for(var e=0;e<t.length;e+=1)e>0&&(r+=","),r+=t[e];return r+="]"}};return r},S=function(t){var r=t,e=0,n=0,o=0,i={read:function(){for(;o<8;){if(e>=r.length){if(0==o)return-1;throw"unexpected end of file./"+o}var t=r.charAt(e);if(e+=1,"="==t)return o=0,-1;t.match(/^\s$/)||(n=n<<6|a(t.charCodeAt(0)),o+=6)}var i=n>>>o-8&255;return o-=8,i}},a=function(t){if(65<=t&&t<=90)return t-65;if(97<=t&&t<=122)return t-97+26;if(48<=t&&t<=57)return t-48+52;if(43==t)return 62;if(47==t)return 63;throw"c:"+t};return i},I=function(t,r,e){for(var n=function(t,r){var e=t,n=r,o=new Array(t*r),i={setPixel:function(t,r,n){o[r*e+t]=n},write:function(t){t.writeString("GIF87a"),t.writeShort(e),t.writeShort(n),t.writeByte(128),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(0),t.writeByte(255),t.writeByte(255),t.writeByte(255),t.writeString(","),t.writeShort(0),t.writeShort(0),t.writeShort(e),t.writeShort(n),t.writeByte(0);var r=a(2);t.writeByte(2);for(var o=0;r.length-o>255;)t.writeByte(255),t.writeBytes(r,o,255),o+=255;t.writeByte(r.length-o),t.writeBytes(r,o,r.length-o),t.writeByte(0),t.writeString(";")}},a=function(t){for(var r=1<<t,e=1+(1<<t),n=t+1,i=u(),a=0;a<r;a+=1)i.add(String.fromCharCode(a));i.add(String.fromCharCode(r)),i.add(String.fromCharCode(e));var f,c,g,l=D(),h=(f=l,c=0,g=0,{write:function(t,r){if(t>>>r!=0)throw"length over";for(;c+r>=8;)f.writeByte(255&(t<<c|g)),r-=8-c,t>>>=8-c,g=0,c=0;g|=t<<c,c+=r},flush:function(){c>0&&f.writeByte(g)}});h.write(r,n);var s=0,v=String.fromCharCode(o[s]);for(s+=1;s<o.length;){var d=String.fromCharCode(o[s]);s+=1,i.contains(v+d)?v+=d:(h.write(i.indexOf(v),n),i.size()<4095&&(i.size()==1<<n&&(n+=1),i.add(v+d)),v=d)}return h.write(i.indexOf(v),n),h.write(e,n),h.flush(),l.toByteArray()},u=function(){var t={},r=0,e={add:function(n){if(e.contains(n))throw"dup key:"+n;t[n]=r,r+=1},size:function(){return r},indexOf:function(r){return t[r]},contains:function(r){return void 0!==t[r]}};return e};return i}(t,r),o=0;o<r;o+=1)for(var i=0;i<t;i+=1)n.setPixel(i,o,e(i,o));var a=D();n.write(a);for(var u=function(){var t=0,r=0,e=0,n="",o={},i=function(t){n+=String.fromCharCode(a(63&t))},a=function(t){if(t<0);else{if(t<26)return 65+t;if(t<52)return t-26+97;if(t<62)return t-52+48;if(62==t)return 43;if(63==t)return 47}throw"n:"+t};return o.writeByte=function(n){for(t=t<<8|255&n,r+=8,e+=1;r>=6;)i(t>>>r-6),r-=6},o.flush=function(){if(r>0&&(i(t<<6-r),t=0,r=0),e%3!=0)for(var o=3-e%3,a=0;a<o;a+=1)n+="="},o.toString=function(){return n},o}(),f=a.toByteArray(),c=0;c<f.length;c+=1)u.writeByte(f[c]);return u.flush(),"data:image/gif;base64,"+u};return t}();qrcode.stringToBytesFuncs["UTF-8"]=function(t){return function(t){for(var r=[],e=0;e<t.length;e++){var n=t.charCodeAt(e);n<128?r.push(n):n<2048?r.push(192|n>>6,128|63&n):n<55296||n>=57344?r.push(224|n>>12,128|n>>6&63,128|63&n):(e++,n=65536+((1023&n)<<10|1023&t.charCodeAt(e)),r.push(240|n>>18,128|n>>12&63,128|n>>6&63,128|63&n))}return r}(t)},function(t){"function"==typeof define&&define.amd?define([],t):"object"==typeof exports&&(module.exports=t())}(function(){return qrcode});
+</script>
+<script>
+(function () {
+'use strict';
+// ===== core.js : constants, storage, tuning numbers, sound, wake lock =====
+const VERSION = 'v0.1 alpha';
+const TEST = window.HMT_TEST || {};           // only set by the automated tests
+const $ = id => document.getElementById(id);
+const now = () => performance.now();
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const W = 100, H = 56, R = 3;                 // field units and a man's radius
+const STEP = 1 / 60;                          // the tablet moves the men 60 times a second, whatever the screen's refresh rate
+const NAME = { 1: 'GOLD', 2: 'BLUE' };
+const COL = { 1: '#F2B63C', 2: '#5BC0F0' };
+const INK = '#F0EDE6';                        // off-white; pure white is never used
+const other = s => s === 1 ? 2 : 1;
+// On a Claude link the page sits inside Claude's own frame, where the phone link is not allowed to run.
+const isClaudeLink = /claude|anthropic/i.test(location.hostname) || (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+
+// settings kept in this browser, all under keys starting "hmt."
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('hmt.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem('hmt.' + k, JSON.stringify(v)); } catch (e) { /* private mode: carry on */ } }
+};
+const sess = {
+  get(k) { try { return sessionStorage.getItem('hmt.' + k) || ''; } catch (e) { return ''; } },
+  set(k, v) { try { if (v) sessionStorage.setItem('hmt.' + k, v); else sessionStorage.removeItem('hmt.' + k); } catch (e) { /* carry on */ } }
+};
+
+// ----- tuning numbers (all on the tuning panel) -----
+const DEF = { top: 40, jog: 40, push: 75, stop: 1, turn: 240, round: 20, tag: 6, mouse: 1, gspeed: 1 };
+const TURN_REST = 540;                        // degrees a second a man can turn when standing still
+const BRAKE = 1.5;                            // Style B: a stroke against the run takes off this much more than it would add
+const SLIDERS = [
+  // key, label, min, max, step, unit
+  ['top', 'Top speed', 20, 70, 1, 'field units a second'],
+  ['jog', 'Style A jog speed', 0, 70, 5, '% of top speed'],
+  ['push', 'Push from one full stroke', 30, 150, 5, '% of top speed'],
+  ['stop', 'Stopping time from top speed', 0.4, 2.5, 0.1, 'seconds'],
+  ['turn', 'Style B turning at top speed', 120, 540, 10, 'degrees a second'],
+  ['round', 'Round length', 10, 60, 5, 'seconds'],
+  ['tag', 'Tag distance', 4, 10, 0.5, 'field units'],
+  ['mouse', 'Mouse and trackball sensitivity', 0.2, 4, 0.1, 'times'],
+  ['gspeed', 'Game speed', 0.25, 2, 0.25, 'times']
+];
+const tune = Object.assign({}, DEF);
+(function loadTune() {
+  const saved = store.get('tune', null);
+  if (saved && typeof saved === 'object') for (const k in DEF) if (typeof saved[k] === 'number' && isFinite(saved[k])) tune[k] = saved[k];
+})();
+
+// developer menu: five taps on the version number; a switch keeps it on
+let devKeep = !!store.get('dev', false);
+let dev = devKeep;
+
+// ----- sound (made in the browser, no files) -----
+let AC = null;
+let soundOn = store.get('sound', true) !== false;
+function audioUnlock() {                      // must be called from inside a tap
+  try {
+    if (!AC) { const C = window.AudioContext || window.webkitAudioContext; if (C) AC = new C(); }
+    if (AC && AC.state !== 'running') AC.resume();    // iPads report 'interrupted' after a lock or a call
+  } catch (e) { /* no sound on this device */ }
+}
+function beep(freq, dur, type, vol, delay) {
+  if (!soundOn || !AC) return;
+  try {
+    const t = AC.currentTime + (delay || 0), o = AC.createOscillator(), g = AC.createGain();
+    o.type = type || 'square'; o.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(vol || 0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t + dur + 0.03);
+  } catch (e) { /* ignore */ }
+}
+function thud(dur, vol) {
+  if (!soundOn || !AC) return;
+  try {
+    const n = Math.floor(AC.sampleRate * dur), buf = AC.createBuffer(1, n, AC.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const s = AC.createBufferSource(), g = AC.createGain(); s.buffer = buf; g.gain.value = vol;
+    s.connect(g); g.connect(AC.destination); s.start();
+  } catch (e) { /* ignore */ }
+}
+const SFX = {
+  go() { beep(660, 0.12, 'square', 0.1); beep(990, 0.28, 'square', 0.1, 0.13); },
+  tick() { beep(1250, 0.06, 'square', 0.08); },
+  tag() { thud(0.2, 0.35); beep(170, 0.3, 'sawtooth', 0.14); },
+  esc() { beep(523, 0.1, 'triangle', 0.14); beep(659, 0.1, 'triangle', 0.14, 0.1); beep(784, 0.25, 'triangle', 0.14, 0.2); },
+  join() { beep(880, 0.09, 'sine', 0.1); beep(1320, 0.12, 'sine', 0.1, 0.09); }
+};
+function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* iPhones don't buzz from a web page */ } }
+
+// ----- keep the screen awake (phones and the tablet) -----
+let wakeLock = null, wakeWanted = false;
+async function wakeOn() {
+  wakeWanted = true;
+  try {
+    if ('wakeLock' in navigator && document.visibilityState === 'visible' && (!wakeLock || wakeLock.released)) {
+      wakeLock = await navigator.wakeLock.request('screen');
+    }
+  } catch (e) { /* needs a tap first on some phones: retried on the next touch */ }
+}
+document.addEventListener('pointerdown', () => { if (wakeWanted && (!wakeLock || wakeLock.released)) wakeOn(); }, true);
+
+function loadScript(src) {
+  return new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.async = true;
+    s.onload = () => res(); s.onerror = () => { s.remove(); rej(new Error('script')); };
+    document.head.appendChild(s);
+  });
+}
+// The link library (PeerJS, pinned to 1.5.5), fetched only when Host or Join is used, with a second source if the first is down.
+let peerLoading = null;
+function loadPeer() {
+  if (window.Peer) return Promise.resolve();
+  if (!peerLoading) {
+    peerLoading = loadScript('https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js')
+      .catch(() => loadScript('https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js'))
+      .catch(e => { peerLoading = null; throw e; });
+  }
+  return peerLoading;
+}
+function peerOpts() {
+  // Our own server list: Google's address finder only. The library's built-in relay servers were shut down
+  // and waiting on them stalls the link. Works on the same wifi or a phone hotspot.
+  const o = { debug: 0, config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] } };
+  if (TEST.peer) Object.assign(o, TEST.peer);
+  return o;
+}
+
+// ===== sim.js : the men, the two steering styles, the round =====
+// Runs only on the tablet (HOST) or in TWO ON THIS TABLET. Phones never run this; they only send strokes.
+function mkMan(slot) {
+  return { slot, x: 0, y: 0, hd: 0, sp: 0, boost: 0, style: 'B', tgt: null,
+    inX: 0, inY: 0, dax: 0, day: 0,          // Style B: strokes waiting to be used, and a short memory of their direction
+    sx: 0, sy: 0, held: false, inSp: 0 };    // Style A: steering thumb, and sprint rubbing waiting to be used
+}
+const G = {
+  mode: null,                 // 'host' | 'local' | null
+  phase: 'READY',             // READY (between rounds) -> COUNT (get set) -> LIVE -> RESULT -> READY
+  round: 0, chaser: 2, t: 0, score: { 1: 0, 2: 0 }, men: { 1: mkMan(1), 2: mkMan(2) },
+  last: null, cones: false, mouseSlot: 0, paused: null, count: 0, goFlash: 0, resultUntil: 0,
+  burst: null, trails: [], lastTick: 99, noticeUntil: 0
+};
+const CONES = [{ x: 38, y: 28, r: 2 }, { x: 62, y: 28, r: 2 }];
+let simAcc = 0;
+const runnerSlot = () => other(G.chaser);
+const letter = s => s === G.chaser ? 'X' : 'O';          // the X chases, the O runs; players swap letters each round
+
+function angDiff(a, b) { let d = a - b; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; return d; }
+function turnToward(m, degPerSec, dt) {
+  const d = angDiff(m.tgt, m.hd), mx = degPerSec * Math.PI / 180 * dt, st = clamp(d, -mx, mx);
+  m.hd += st; return Math.abs(st);
+}
+function clearInput(m) { m.inX = 0; m.inY = 0; m.inSp = 0; m.dax = 0; m.day = 0; }
+
+function stepMan(m, dt) {
+  const top = tune.top, decel = top / tune.stop;       // he loses speed evenly: from top speed to a stop in "stopping time"
+  let turned = 0, braking = false;
+  if (m.style === 'A') {
+    // STYLE A, two thumbs. Steering thumb held in a direction = jog. Rubbing the sprint strip adds speed on top.
+    // (Jog speed set to 0 on the tuning panel = he only moves while the sprint thumb rubs.)
+    let base = 0;
+    if (m.held) { base = (tune.jog / 100) * top; m.tgt = Math.atan2(m.sy, m.sx); }
+    if (m.inSp > 0) { m.boost += m.inSp * (tune.push / 100) * top; m.inSp = 0; }
+    m.boost = clamp(m.boost - decel * dt, 0, top - base);
+    const want = Math.min(top, base + m.boost);
+    m.sp = Math.max(want, m.sp - decel * dt);
+    if (m.tgt != null) { if (m.sp < 1) m.hd = m.tgt; else turned = turnToward(m, TURN_REST, dt); }
+  } else {
+    // STYLE B, trackball on glass. Every stroke shoves him the way you stroke. He carries the speed,
+    // turns wider the faster he goes, and a stroke against the run brakes him.
+    const ix = m.inX, iy = m.inY; m.inX = 0; m.inY = 0;
+    m.dax = m.dax * 0.8 + ix; m.day = m.day * 0.8 + iy;   // smooths out the little hook a thumb makes as it lifts
+    const mag = Math.hypot(ix, iy);
+    if (Math.hypot(m.dax, m.day) >= 0.012) m.tgt = Math.atan2(m.day, m.dax);
+    if (mag > 0) {
+      const push = mag * (tune.push / 100) * top;
+      if (m.sp < 1) { m.hd = Math.atan2(m.day, m.dax); m.tgt = m.hd; m.sp = Math.min(top, m.sp + push); }
+      else {
+        const c = Math.cos(angDiff(Math.atan2(iy, ix), m.hd));
+        if (c >= 0) m.sp = Math.min(top, m.sp + push * (0.3 + 0.7 * c));
+        else { m.sp = Math.max(0, m.sp + push * c * BRAKE); braking = true; }
+      }
+    }
+    m.sp = Math.max(0, m.sp - decel * dt);
+    if (m.tgt != null && m.sp >= 1) turned = turnToward(m, TURN_REST + (tune.turn - TURN_REST) * (m.sp / top), dt);
+  }
+  if (m.sp < 0.05) m.sp = 0;
+  m.x += Math.cos(m.hd) * m.sp * dt; m.y += Math.sin(m.hd) * m.sp * dt;
+  m.x = clamp(m.x, R, W - R); m.y = clamp(m.y, R, H - R);           // walls: he slides along them
+  if (G.cones) for (const c of CONES) {
+    const dx = m.x - c.x, dy = m.y - c.y, d = Math.hypot(dx, dy), min = R + c.r;
+    if (d < min && d > 0.0001) { m.x = c.x + dx / d * min; m.y = c.y + dy / d * min; }
+  }
+  if (m.sp > top * 0.45 && (turned / dt > 3.2 || braking)) {        // skid marks on hard cuts and braking
+    G.trails.push({ x: m.x, y: m.y, a: 1 }); if (G.trails.length > 260) G.trails.shift();
+  }
+}
+
+function placeMen() {
+  const o = G.men[runnerSlot()], x = G.men[G.chaser];
+  for (const m of [o, x]) { m.sp = 0; m.boost = 0; m.tgt = null; m.held = false; m.sx = 0; m.sy = 0; clearInput(m); }
+  o.x = 25; o.y = 28; o.hd = 0; x.x = 75; x.y = 28; x.hd = Math.PI;
+}
+function present(s) { return G.mode === 'local' || G.mouseSlot === s || net.slots[s].alive; }
+function canStart() { return present(1) && present(2); }
+
+function startRound() {
+  if (G.phase !== 'READY' || !canStart()) return;
+  audioUnlock(); wakeOn();
+  if (G.mouseSlot) G.men[G.mouseSlot].style = 'B';
+  G.round++; placeMen(); G.t = 0; G.trails.length = 0; G.burst = null; G.paused = null; G.lastTick = 99;
+  simAcc = 0; G.phase = 'COUNT'; G.count = 2.5;
+  syncUi(); sendViews();
+}
+function endRound(kind) {
+  const ch = G.chaser, ru = runnerSlot(), a = G.men[ch], b = G.men[ru];
+  G.last = { kind, time: G.t, chaser: ch, runner: ru, y: (a.y + b.y) / 2 };
+  if (kind === 'tag') { G.score[ch]++; G.burst = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, t: 0 }; SFX.tag(); buzz(160); }
+  else { G.score[ru]++; SFX.esc(); }
+  G.phase = 'RESULT'; G.resultUntil = now() + 3000;   // the result stays up a full three seconds before anything replaces it
+  syncUi(); sendViews(); sendEv(kind);
+}
+function toReady() {
+  G.chaser = other(G.chaser);                         // swap: last round's runner chases next
+  G.phase = 'READY'; G.paused = null;
+  syncUi(); sendViews();
+}
+function abortRound() {                               // "End round" from the pause panel: no score
+  if (G.phase === 'LIVE' || G.phase === 'COUNT') { G.phase = 'READY'; G.paused = null; syncUi(); sendViews(); }
+}
+function simStep(dt) {
+  stepMan(G.men[1], dt); stepMan(G.men[2], dt);
+  G.t += dt;
+  const left = tune.round - G.t, sec = Math.ceil(left);
+  if (sec <= 5 && sec >= 1 && sec < G.lastTick) { G.lastTick = sec; SFX.tick(); }
+  const a = G.men[1], b = G.men[2];
+  if (Math.hypot(a.x - b.x, a.y - b.y) <= tune.tag) endRound('tag');   // checked every step, so nobody passes through
+  else if (left <= 0) endRound('esc');
+}
+function update(dt) {
+  if (VH > VW) { clearInput(G.men[1]); clearInput(G.men[2]); return; }   // screen upright: everything waits behind "Turn this screen sideways."
+  // a phone dropping mid-round holds the round until it is back
+  if (G.mode === 'host' && (G.phase === 'LIVE' || G.phase === 'COUNT')) {
+    const ok = canStart();
+    if (!ok && !G.paused) { G.paused = 'link'; G.noticeUntil = now() + 2500; setTimeout(syncUi, 2600); syncUi(); }   // the notice stays up long enough to read even if the phone is straight back
+    else if (ok && G.paused === 'link') { G.paused = null; syncUi(); }
+  }
+  if (G.phase === 'COUNT') {
+    clearInput(G.men[1]); clearInput(G.men[2]);
+    if (!G.paused) { G.count -= dt; if (G.count <= 0) { G.phase = 'LIVE'; G.goFlash = 1.2; SFX.go(); sendEv('go'); sendViews(); syncUi(); } }
+  } else if (G.phase === 'LIVE') {
+    if (G.paused) { clearInput(G.men[1]); clearInput(G.men[2]); }
+    else {
+      simAcc += dt * tune.gspeed; let n = 0;
+      while (simAcc >= STEP && n < 12 && G.phase === 'LIVE') { simAcc -= STEP; n++; simStep(STEP); }
+      if (n >= 12) simAcc = 0;
+    }
+  } else {
+    clearInput(G.men[1]); clearInput(G.men[2]);
+    if (G.phase === 'RESULT' && now() >= G.resultUntil) toReady();
+  }
+  if (G.goFlash > 0) G.goFlash -= dt;
+  if (G.burst) { G.burst.t += dt; if (G.burst.t > 0.9) G.burst = null; }
+  for (let i = G.trails.length - 1; i >= 0; i--) { G.trails[i].a -= dt / 1.4; if (G.trails[i].a <= 0) G.trails.splice(i, 1); }
+}
+
+// ===== render.js : drawing the field on the tablet =====
+const cv = $('cv'), cx = cv.getContext('2d');
+let VW = 0, VH = 0, DPR = 1, FX = 0, FY = 0, FS = 1, lastTs = 0;
+const FONT = 'system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif';
+const TXT = [];                               // the tests read this: every piece of text drawn on the field, with its size
+function ctext(str, x, y, px, color, alpha, align) {
+  px = Math.max(16, px);                      // nothing on the field is drawn under 16 px
+  cx.globalAlpha = alpha; cx.fillStyle = color; cx.font = '900 ' + px + 'px ' + FONT;
+  cx.textAlign = align || 'center'; cx.textBaseline = 'middle'; cx.fillText(str, x, y); cx.globalAlpha = 1;
+  if (TEST.debug) TXT.push([str, px]);
+}
+function layout() {
+  VW = window.innerWidth; VH = window.innerHeight; DPR = Math.min(2.5, window.devicePixelRatio || 1);
+  cv.width = Math.round(VW * DPR); cv.height = Math.round(VH * DPR);
+  let ax = 0, aw = VW;
+  if (G.mode === 'local') {                   // two-on-one-tablet: a compact pad strip at each short end
+    const sw = Math.round(clamp(VW * 0.14, 120, 180)); ax = sw; aw = VW - 2 * sw;
+    $('lp1').style.width = sw + 'px'; $('lp2').style.width = sw + 'px';
+  }
+  // The field keeps its 100 x 56 shape on every screen, so speeds and turns match everywhere.
+  // On a 4:3 iPad that leaves dark bands above and below.
+  FS = Math.min(aw / W, VH / H); FX = ax + (aw - W * FS) / 2; FY = (VH - H * FS) / 2;
+  $('bPause').style.left = (ax + 8) + 'px'; $('bTuneC').style.right = (ax + 8) + 'px';   // corner buttons stay clear of the end strips
+  $('rotate').classList.toggle('hide', !(G.mode && VH > VW));
+}
+function fieldShare() { return (W * FS * H * FS) / (VW * VH); }
+window.addEventListener('resize', layout);
+window.addEventListener('orientationchange', () => setTimeout(layout, 250));
+
+function drawMan(m) {
+  const x = FX + m.x * FS, y = FY + m.y * FS, r = R * FS;
+  cx.fillStyle = COL[m.slot]; cx.beginPath(); cx.arc(x, y, r, 0, 6.2832); cx.fill();
+  cx.lineWidth = Math.max(2, r * 0.14); cx.strokeStyle = '#0B1220'; cx.stroke();
+  cx.fillStyle = '#0B1220'; cx.beginPath();   // a small nub shows which way he is facing
+  cx.arc(x + Math.cos(m.hd) * r * 0.78, y + Math.sin(m.hd) * r * 0.78, r * 0.13, 0, 6.2832); cx.fill();
+  ctext(letter(m.slot), x, y + r * 0.05, r * 1.15, '#0B1220', 1);
+}
+function draw() {
+  if (TEST.debug) TXT.length = 0;
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  cx.fillStyle = '#0B1220'; cx.fillRect(0, 0, VW, VH);
+  const fw = W * FS, fh = H * FS, X = u => FX + u * FS, Y = u => FY + u * FS;
+  for (let i = 0; i < 10; i++) { cx.fillStyle = i % 2 ? '#1F6E3D' : '#237844'; cx.fillRect(FX + i * fw / 10, FY, fw / 10 + 1, fh); }
+  cx.strokeStyle = 'rgba(240,237,230,0.8)'; cx.lineWidth = Math.max(2, FS * 0.35); cx.strokeRect(FX, FY, fw, fh);
+  cx.globalAlpha = 0.28; cx.beginPath(); cx.moveTo(X(50), FY); cx.lineTo(X(50), FY + fh); cx.stroke(); cx.globalAlpha = 1;
+
+  // the clock: large numerals drawn into the turf, under the men
+  if (G.phase === 'LIVE' || G.phase === 'COUNT') {
+    const sec = G.phase === 'COUNT' ? tune.round : Math.max(0, Math.ceil(tune.round - G.t));
+    const hot = G.phase === 'LIVE' && sec <= 5;
+    ctext(String(sec), X(50), Y(31), FS * 20, hot ? '#F5A07A' : INK, hot ? 0.45 : 0.2);
+  }
+  // the score, along the top of the field
+  const sz = Math.max(18, FS * 3.4), sy = Y(4.4);
+  ctext(NAME[1] + ' ' + G.score[1], X(50) - sz * 0.7, sy, sz, COL[1], 0.92, 'right');
+  ctext(':', X(50), sy, sz, INK, 0.7);
+  ctext(G.score[2] + ' ' + NAME[2], X(50) + sz * 0.7, sy, sz, COL[2], 0.92, 'left');
+
+  for (const t of G.trails) { cx.globalAlpha = t.a * 0.4; cx.fillStyle = '#0C2B18'; cx.beginPath(); cx.arc(X(t.x), Y(t.y), FS * 0.9, 0, 6.2832); cx.fill(); }
+  cx.globalAlpha = 1;
+  if (G.cones) for (const c of CONES) {
+    cx.fillStyle = '#F28B3C'; cx.beginPath(); cx.arc(X(c.x), Y(c.y), c.r * FS, 0, 6.2832); cx.fill();
+    cx.strokeStyle = '#5A2A08'; cx.lineWidth = 2; cx.stroke();
+  }
+  drawMan(G.men[runnerSlot()]); drawMan(G.men[G.chaser]);
+  if (G.burst) {                               // the tag: a ring bursting out from where they met
+    const k = G.burst.t / 0.9; cx.globalAlpha = 1 - k; cx.strokeStyle = INK; cx.lineWidth = Math.max(2, FS * (1.8 - k));
+    cx.beginPath(); cx.arc(X(G.burst.x), Y(G.burst.y), FS * (3 + k * 15), 0, 6.2832); cx.stroke(); cx.globalAlpha = 1;
+  }
+  if (G.phase === 'COUNT') ctext('GET SET', X(50), Y(13), FS * 8, INK, 0.95);
+  else if (G.goFlash > 0) ctext('GO!', X(50), Y(13.5), FS * 10, '#86E08F', Math.min(1, G.goFlash / 0.35));
+
+  if (G.mode === 'host') {                     // how long a stroke waited on the tablet before it was drawn
+    const t = now();
+    for (const s of [1, 2]) { const S = net.slots[s]; if (S.arr) { S.draw = S.draw * 0.9 + (t - S.arr) * 0.1; S.arr = 0; } }
+  }
+}
+function frame(ts) {
+  requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (ts - lastTs) / 1000 || 0); lastTs = ts;
+  if (G.mode) { update(dt); draw(); }
+}
+
+// ===== pads.js : reading thumbs (phone pad and the tablet's end strips), and the mouse or trackball =====
+// Speed comes from how far a finger travels, never from tapping: a tap has no travel, so pounding gains nothing.
+// One finger counts per area. A finger belongs to the area it started in until it lifts.
+function strokeRef(el) {                       // a "full stroke" is the pad's shorter side, held between 260 and 420 px
+  const r = el.getBoundingClientRect();        // so a narrow tablet strip and a wide phone ask for the same effort
+  return clamp(Math.min(r.width, r.height), 260, 420);
+}
+function bindZone(z, kind, P) {
+  // kind: 'all' (Style B: whole pad), 'steer' and 'sprint' (Style A)
+  let pid = null, lx = 0, ly = 0, ax = 0, ay = 0;
+  z.addEventListener('pointerdown', e => {
+    if (pid !== null) return;                  // a second finger in the same area is ignored
+    pid = e.pointerId; try { z.setPointerCapture(pid); } catch (_) { /* fine */ }
+    lx = ax = e.clientX; ly = ay = e.clientY;
+    if (kind === 'steer') P.steer(0, 0, false);
+    e.preventDefault();
+  });
+  z.addEventListener('pointermove', e => {
+    if (e.pointerId !== pid) return;
+    if (kind === 'steer') {
+      // a thumbstick that appears wherever the thumb lands: push it a little way and hold
+      let vx = e.clientX - ax, vy = e.clientY - ay; const d = Math.hypot(vx, vy);
+      if (d > 56) { ax = e.clientX - vx / d * 56; ay = e.clientY - vy / d * 56; }   // the centre follows, so the thumb never runs out of glass
+      if (d > 12) P.steer(vx / d, vy / d, true); else P.steer(0, 0, false);
+      return;
+    }
+    const dx = e.clientX - lx, dy = e.clientY - ly;
+    if (Math.hypot(dx, dy) < 2) return;        // ignores jitter; slow strokes still add up
+    lx = e.clientX; ly = e.clientY;
+    const ref = P.ref();
+    if (kind === 'all') P.stroke(dx / ref, dy / ref); else P.sprint(Math.hypot(dx, dy) / ref);
+  });
+  const end = e => { if (e.pointerId !== pid) return; pid = null; if (kind === 'steer') P.steer(0, 0, false); };
+  z.addEventListener('pointerup', end); z.addEventListener('pointercancel', end); z.addEventListener('lostpointercapture', end);
+  // touch blocking is tied to the stroke areas only, so every button elsewhere still works
+  for (const ev of ['touchstart', 'touchmove', 'touchend']) z.addEventListener(ev, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const ev of ['gesturestart', 'gesturechange']) z.addEventListener(ev, e => e.preventDefault());
+  z.addEventListener('contextmenu', e => e.preventDefault());
+}
+
+// ----- the tablet's own end strips (TWO ON THIS TABLET) -----
+// Both players stroke the same glass the field is on, so a stroke already points the right way: no flipping needed.
+function bindLocalPad(el, s) {
+  const m = () => G.men[s];
+  const P = {
+    ref: () => strokeRef(el),
+    stroke: (dx, dy) => { if (G.mouseSlot !== s) { m().inX += dx; m().inY += dy; } },
+    steer: (x, y, h) => { if (G.mouseSlot !== s) { m().sx = x; m().sy = y; m().held = h; } },
+    sprint: d => { if (G.mouseSlot !== s) m().inSp += d; }
+  };
+  bindZone(el.querySelector('.zall'), 'all', P);
+  bindZone(el.querySelector('.zsteer'), 'steer', P);
+  bindZone(el.querySelector('.zsprint'), 'sprint', P);
+}
+bindLocalPad($('lp1'), 1); bindLocalPad($('lp2'), 2);
+function syncLocalPads() {
+  const on = G.mode === 'local';
+  for (const s of [1, 2]) {
+    const el = $('lp' + s); el.classList.toggle('hide', !on);
+    el.classList.toggle('sA', G.men[s].style === 'A'); el.classList.toggle('sB', G.men[s].style !== 'A');
+  }
+}
+
+// ----- mouse or trackball (Style B only: one pointer can't be two thumbs) -----
+let mouseLast = null;
+function lockPointer() {
+  try {
+    const p = cv.requestPointerLock && cv.requestPointerLock({ unadjustedMovement: true });
+    if (p && p.catch) p.catch(() => { try { cv.requestPointerLock(); } catch (e) { /* no lock here: it still works unlocked */ } });
+  } catch (e) { try { cv.requestPointerLock(); } catch (_) { /* iPads have no pointer lock: it still works unlocked */ } }
+}
+cv.addEventListener('click', () => { if (G.mouseSlot && G.mode) lockPointer(); });
+document.addEventListener('pointermove', e => {
+  if (!G.mouseSlot || !G.mode || e.pointerType !== 'mouse') return;
+  let dx = 0, dy = 0;
+  if (document.pointerLockElement === cv) { dx = e.movementX || 0; dy = e.movementY || 0; mouseLast = null; }
+  else {
+    if (mouseLast) { dx = e.clientX - mouseLast[0]; dy = e.clientY - mouseLast[1]; }
+    mouseLast = [e.clientX, e.clientY];
+  }
+  if (Math.abs(dx) > 400 || Math.abs(dy) > 400) return;
+  const m = G.men[G.mouseSlot], k = tune.mouse / 420;
+  m.inX += dx * k; m.inY += dy * k;
+});
+document.addEventListener('pointerleave', () => { mouseLast = null; });
+
+// ===== host.js : the tablet's side of the phone link =====
+// The tablet runs the whole game. Phones send only their strokes. The tablet tells each phone only what that phone
+// needs (its letter, its style, the round state, a tag). A phone that drops takes its own place back when it returns.
+function newSlot() { return { cid: '', conn: null, alive: false, lastPong: 0, lastIn: 0, pings: {}, rtt: [], w: 0, draw: 0, arr: 0, q: 0 }; }
+const net = { peer: null, code: '', ready: false, sig: true, err: null, slots: { 1: newSlot(), 2: newSlot() }, pingId: 0, pingTimer: null, viewN: 0 };
+const whyNoLink = () => isClaudeLink ? 'The phone link only works from the GitHub copy of this page.' : 'Check this screen is online.';
+
+function hostFail(a, b) { net.ready = false; net.err = [a, b || '']; syncUi(); }
+function hostOpen() {
+  hostClose(); net.err = null; net.ready = false; syncUi();
+  loadPeer().then(hostPeer).catch(() => hostFail('The link code did not load.', whyNoLink()));
+}
+function hostClose() {
+  const p = net.peer; net.peer = null; net.ready = false; net.sig = true; net.code = '';
+  clearInterval(net.pingTimer); net.pingTimer = null;
+  net.slots[1] = newSlot(); net.slots[2] = newSlot();
+  if (p) { try { p.destroy(); } catch (e) { /* already gone */ } }
+}
+function hostPeer() {
+  if (G.mode !== 'host' || net.peer) return;
+  const code = String(1000 + Math.floor(Math.random() * 9000));   // four digits; "hmtable-" keeps these rooms apart from Soccer Mamas games
+  let p;
+  try { p = new window.Peer('hmtable-' + code, peerOpts()); }
+  catch (e) { return hostFail('This browser cannot make the phone link.', ''); }
+  net.peer = p; net.code = code; net.ready = false;
+  const giveUp = setTimeout(() => {
+    if (net.peer === p && !net.ready) hostFail('The room did not open.', whyNoLink());
+  }, 15000);
+  p.on('open', () => {                          // the code is shown only once the room really exists
+    if (net.peer !== p) return;
+    clearTimeout(giveUp); net.ready = true; net.sig = true; net.err = null;
+    if (!net.pingTimer) net.pingTimer = setInterval(hostPing, 250);
+    syncUi();
+  });
+  p.on('connection', c => hostConn(p, c));
+  p.on('disconnected', () => {                  // lost the meeting-point server: keep the room and go back for it,
+    if (net.peer === p && net.sig) { net.sig = false; syncUi(); }
+    setTimeout(() => {                          // so a dropped phone can still find us
+      try { if (net.peer === p && !p.destroyed && p.disconnected) p.reconnect(); } catch (e) { /* try again on the next drop */ }
+    }, 1500);
+  });
+  p.on('error', e => {
+    if (net.peer !== p) return;
+    const ty = e && e.type;
+    // (once the room is open, a refusal here is only the server being slow to forget us after a drop: keep the room and keep retrying)
+    if (ty === 'unavailable-id' && !net.ready) { clearTimeout(giveUp); try { p.destroy(); } catch (_) { /* gone */ } net.peer = null; hostPeer(); }   // code already taken: pick another
+    else if (!net.ready) { clearTimeout(giveUp); hostFail('The room did not open.', whyNoLink()); }
+  });
+}
+function slotFor(cid) {
+  const S = net.slots, t = now(), dev = cid.split('.')[0];
+  for (const s of [1, 2]) if (S[s].cid && S[s].cid === cid) return s;           // the same phone tab coming back
+  for (const s of [1, 2]) if (S[s].cid && S[s].cid.split('.')[0] === dev && (!S[s].alive || t - S[s].lastPong > 1000)) return s;   // the same phone in a fresh tab, its old link gone
+  for (const s of [1, 2]) if (!S[s].cid) return s;                               // a free place
+  for (const s of [1, 2]) if (!S[s].alive && t - S[s].lastPong > 8000) return s; // a place whose phone has been gone a while
+  return 0;
+}
+function hostConn(p, c) {
+  let done = false;
+  const open = () => {
+    if (done || net.peer !== p) return; done = true;
+    const cid = String((c.metadata && c.metadata.cid) || c.peer || '');
+    const s = slotFor(cid);
+    if (!s) {                                   // a third phone is turned away politely
+      try { c.send({ t: 'full' }); } catch (e) { /* it will time out */ }
+      setTimeout(() => { try { c.close(); } catch (e) { /* gone */ } }, 500);
+      return;
+    }
+    hostAttach(s, c, cid);
+  };
+  c.on('open', open); if (c.open) open();
+  c.on('error', () => { /* handled by the ping check */ });
+}
+function hostAttach(s, c, cid) {
+  const S = net.slots[s], old = S.conn;
+  S.cid = cid; S.conn = c; S.alive = true; S.lastPong = now(); S.pings = {}; S.rtt = []; S.q = 0;
+  if (old && old !== c) { try { old.close(); } catch (e) { /* gone */ } }
+  c.on('data', d => hostData(s, c, d));
+  c.on('close', () => { if (S.conn === c) { S.alive = false; linkChanged(); } });
+  SFX.join(); sendView(s); linkChanged();
+}
+function hsend(s, obj) {
+  const c = net.slots[s].conn; if (!c || !c.open) return;
+  try {
+    const dc = c.dataChannel;
+    if (dc && dc.bufferedAmount > 65536 && obj.t === 'ping') return;   // a clogged link: don't pile more on
+    c.send(obj);
+  } catch (e) { /* the ping check will notice a dead link */ }
+}
+function hostPing() {
+  // Four small pings a second to each phone. They measure the delay, and they are how each side
+  // notices a dead link within about three seconds (phones don't always say when they go to sleep).
+  const t = now();
+  for (const s of [1, 2]) {
+    const S = net.slots[s]; if (!S.conn) continue;
+    if (S.conn.open) {
+      const id = ++net.pingId; S.pings[id] = t; hsend(s, { t: 'ping', id });
+      for (const k in S.pings) if (t - S.pings[k] > 5000) delete S.pings[k];
+    }
+    if (G.men[s].held && t - S.lastIn > 400) G.men[s].held = false;   // a steering thumb re-sends every 120 ms; silence means the phone has gone, so he stops jogging
+    const alive = !!S.conn.open && t - S.lastPong < 3000;
+    if (alive !== S.alive) { S.alive = alive; linkChanged(); }
+  }
+}
+function hostData(s, c, d) {
+  const S = net.slots[s]; if (S.conn !== c) return;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } }
+  if (!d || typeof d !== 'object') return;
+  const t = now();
+  if (d.t === 'pong') {
+    const t0 = S.pings[d.id];
+    if (t0) { delete S.pings[d.id]; S.rtt.push([t, t - t0]); }
+    while (S.rtt.length && t - S.rtt[0][0] > 3000) S.rtt.shift();
+    S.lastPong = t; if (typeof d.w === 'number' && isFinite(d.w)) S.w = d.w;
+  } else if (d.t === 'in') {
+    S.lastPong = t; S.arr = t; S.lastIn = t;
+    if (G.mouseSlot === s) return;
+    const m = G.men[s]; if (d.k !== m.style) return;
+    const fresh = typeof d.q === 'number' && d.q > S.q;
+    if (d.k === 'B') { m.inX += clamp(+d.dx || 0, -3, 3); m.inY += clamp(+d.dy || 0, -3, 3); }   // strokes add up in any order
+    else {
+      m.inSp += clamp(+d.sp || 0, 0, 3);
+      if (fresh) { m.sx = clamp(+d.sx || 0, -1, 1); m.sy = clamp(+d.sy || 0, -1, 1); m.held = !!d.h; }   // only the newest steering counts
+    }
+    if (fresh) S.q = d.q;
+  }
+}
+function delayOf(s) {                           // half the round trip: average and worst over the last three seconds
+  const S = net.slots[s]; if (!S.rtt.length) return null;
+  let sum = 0, mx = 0; for (const r of S.rtt) { sum += r[1]; if (r[1] > mx) mx = r[1]; }
+  return { avg: Math.round(sum / S.rtt.length / 2), worst: Math.round(mx / 2), wait: Math.round(S.w), draw: Math.round(S.draw) };
+}
+function buildView(s) {
+  const v = { t: 'view', n: ++net.viewN, me: s, ph: G.phase, role: letter(s), style: G.men[s].style, room: net.code, sc: [G.score[1], G.score[2]], res: null };
+  if (G.phase === 'RESULT' && G.last) v.res = { k: G.last.kind, tm: G.last.time.toFixed(1), ch: G.last.chaser };
+  return v;
+}
+function sendView(s) { if (G.mode === 'host') hsend(s, buildView(s)); }
+function sendViews() { sendView(1); sendView(2); }
+function sendEv(e) { if (G.mode === 'host') for (const s of [1, 2]) hsend(s, { t: 'ev', e }); }
+function linkChanged() { syncUi(); sendViews(); }
+
+// ----- the QR code on the tablet (library inlined above; off-white card, never pure white) -----
+function joinUrl() { return location.origin + location.pathname + '?join=' + net.code; }
+function drawQR() {
+  const c = $('qr'); if (!c || !net.ready) return;
+  try {
+    const q = window.qrcode(0, 'M'); q.addData(joinUrl()); q.make();
+    const n = q.getModuleCount(), quiet = 4, cell = Math.max(2, Math.floor(440 / (n + quiet * 2))), size = cell * (n + quiet * 2);
+    c.width = size; c.height = size;
+    const g = c.getContext('2d'); g.fillStyle = '#F0EDE6'; g.fillRect(0, 0, size, size); g.fillStyle = '#111111';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect((k + quiet) * cell, (r + quiet) * cell, cell, cell);
+  } catch (e) { c.classList.add('hide'); }
+}
+
+// ===== phone.js : the phone as a pad =====
+// Each phone keeps a small token of its own, so when it drops and comes back the tablet knows which player it was.
+// It has two halves: one for the phone (kept in this browser) and one for this tab (so three windows on one
+// computer can stand in for a tablet and two phones).
+const CID = (() => {
+  const mk = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  let d = store.get('phone', ''); if (!d || typeof d !== 'string') { d = mk(); store.set('phone', d); }
+  let t = sess.get('tab'); if (!t) { t = mk(); sess.set('tab', t); }
+  return d.replace(/\./g, '') + '.' + t.replace(/\./g, '');
+})();
+const pad = {
+  code: '', want: false, peer: null, conn: null, linked: false, ever: false, slow: false, fail: null,
+  lastPing: 0, since: 0, view: null, seq: 0, w: 0, retryT: null, tryT: null, fullTries: 0, gone: 0, viewN: 0,
+  flip: !!store.get('flip', false), lefty: !!store.get('lefty', false),
+  acc: { dx: 0, dy: 0, sp: 0, sx: 0, sy: 0, h: false, dirty: false, first: 0, lastSteer: 0 }
+};
+const padP = {
+  ref: () => strokeRef($('padzone')),
+  stroke(dx, dy) { const a = pad.acc, f = pad.flip ? -1 : 1; a.dx += dx * f; a.dy += dy * f; if (!a.first) a.first = now(); },
+  steer(x, y, h) {
+    const a = pad.acc, f = pad.flip ? -1 : 1; x *= f; y *= f;
+    if (a.h !== h || Math.abs(a.sx - x) > 0.02 || Math.abs(a.sy - y) > 0.02) { a.sx = x; a.sy = y; a.h = h; a.dirty = true; if (!a.first) a.first = now(); }
+  },
+  sprint(d) { const a = pad.acc; a.sp += d; if (!a.first) a.first = now(); }
+};
+bindZone($('zAll'), 'all', padP); bindZone($('zSteer'), 'steer', padP); bindZone($('zSprint'), 'sprint', padP);
+
+// Strokes go to the tablet at most 60 times a second (a timer, not the screen's refresh, so fast screens don't send double).
+setInterval(() => {
+  const a = pad.acc, v = pad.view, c = pad.conn;
+  if (!pad.linked || !v || !c || !c.open) return;
+  if (v.ph !== 'LIVE' && v.ph !== 'COUNT') { a.dx = 0; a.dy = 0; a.sp = 0; a.first = 0; return; }
+  const t = now(), dc = c.dataChannel;
+  if (dc && dc.bufferedAmount > 32768) return;            // link clogged: hold the strokes for the next send, don't queue more
+  let m = null;
+  if (v.style === 'B') {
+    if (a.dx || a.dy) { m = { t: 'in', q: ++pad.seq, k: 'B', dx: +a.dx.toFixed(4), dy: +a.dy.toFixed(4) }; a.dx = 0; a.dy = 0; }
+  } else if (a.sp || a.dirty || (a.h && t - a.lastSteer > 120)) {
+    m = { t: 'in', q: ++pad.seq, k: 'A', sx: +a.sx.toFixed(3), sy: +a.sy.toFixed(3), h: a.h ? 1 : 0, sp: +a.sp.toFixed(4) };
+    a.sp = 0; a.dirty = false; a.lastSteer = t;
+  }
+  if (m) {
+    if (a.first) { pad.w = pad.w * 0.9 + (t - a.first) * 0.1; a.first = 0; }   // how long a stroke waited on the phone
+    try { c.send(m); } catch (e) { /* the ping check will notice */ }
+  }
+}, 16);
+
+function padData(c, d) {
+  if (pad.conn !== c) return;
+  if (typeof d === 'string') { try { d = JSON.parse(d); } catch (e) { return; } }
+  if (!d || typeof d !== 'object') return;
+  pad.lastPing = now();
+  if (d.t === 'ping') { try { c.send({ t: 'pong', id: d.id, w: Math.round(pad.w) }); } catch (e) { /* next one */ } }
+  else if (d.t === 'view') {
+    if (typeof d.n === 'number') { if (d.n < pad.viewN) return; pad.viewN = d.n; }   // messages can overtake each other: an older view is dropped
+    const p = pad.view; pad.view = d; pad.fullTries = 0; pad.gone = 0; pad.ever = true;
+    if (!p || p.ph !== d.ph || p.style !== d.style) pad.acc.dirty = true;      // tell the tablet again where the steering thumb is
+    renderPad();
+  }
+  else if (d.t === 'ev') { if (d.e === 'tag') buzz(180); else if (d.e === 'go') buzz(40); else if (d.e === 'esc') buzz([60, 60, 60]); }
+  else if (d.t === 'full') {
+    // Both places look taken. If this phone has just come back in a fresh tab, the tablet may need a moment
+    // to see that the old link is dead, so ask twice more before giving the message.
+    if (pad.fullTries < 2) { pad.fullTries++; padDrop(); renderPad(); clearTimeout(pad.retryT); pad.retryT = setTimeout(() => { if (pad.want && !pad.linked) padConnect(); }, 1700); }
+    else { pad.want = false; pad.fail = ['This game already has two phones.', '']; padDrop(); renderPad(); }
+  }
+}
+function padDrop() {
+  const p = pad.peer; pad.peer = null; pad.conn = null; pad.linked = false; clearTimeout(pad.tryT);
+  if (p) { try { p.destroy(); } catch (e) { /* gone */ } }
+}
+function padLost() {                           // never a silent wait: say so, keep trying, and offer TRY AGAIN after 15 seconds
+  if (!pad.want) return;
+  const was = pad.linked; padDrop();
+  if (was) { pad.since = now(); pad.slow = false; }
+  renderPad();
+  clearTimeout(pad.retryT);
+  pad.retryT = setTimeout(() => { if (pad.want && !pad.linked && !pad.fail) padConnect(); }, 1200);
+}
+function padConnect() {
+  clearTimeout(pad.retryT); padDrop(); renderPad();
+  loadPeer().then(() => {
+    if (!pad.want || pad.peer) return;
+    let p;
+    try { p = new window.Peer(peerOpts()); }
+    catch (e) { pad.fail = ['This browser cannot make the phone link.', '']; renderPad(); return; }
+    pad.peer = p;
+    pad.tryT = setTimeout(() => { if (pad.peer === p && !pad.linked) padLost(); }, 8000);
+    p.on('open', () => {
+      if (pad.peer !== p) return;
+      let c;
+      try { c = p.connect('hmtable-' + pad.code, { metadata: { cid: CID }, serialization: 'json' }); }
+      catch (e) { padLost(); return; }
+      pad.conn = c;
+      c.on('open', () => {
+        if (pad.conn !== c) return;
+        clearTimeout(pad.tryT); pad.linked = true; pad.slow = false; pad.fail = null; pad.viewN = 0;
+        pad.lastPing = now(); pad.acc.dirty = true; renderPad();
+      });
+      c.on('data', d => padData(c, d));
+      c.on('close', () => { if (pad.conn === c) padLost(); });
+      c.on('error', () => { if (pad.conn === c) padLost(); });
+    });
+    p.on('error', e => {
+      if (pad.peer !== p) return;
+      if (pad.linked) return;                  // trouble with the meeting-point server doesn't touch a working link to the tablet
+      if (e && e.type === 'peer-unavailable') {
+        if (!pad.ever) { pad.fail = ['No game found with code ' + pad.code + '.', 'Check the four digits on the tablet.']; padDrop(); renderPad(); return; }
+        if (++pad.gone >= 2) { pad.fail = ["Can't find that game any more.", 'If the tablet started a new game, scan it again.']; padDrop(); renderPad(); return; }
+      }
+      padLost();
+    });
+  }).catch(() => { if (pad.want) { pad.fail = ['The link code did not load.', isClaudeLink ? 'The phone link only works from the GitHub copy of this page.' : 'Check this phone is online.']; renderPad(); } });
+}
+function padJoin(code) {
+  // One tap does all of it: joins, turns sound on, keeps the screen awake, and on Android goes full screen.
+  audioUnlock(); wakeOn();
+  if (/Android/i.test(navigator.userAgent)) {
+    try { const el = document.documentElement; if (el.requestFullscreen && !document.fullscreenElement) { const r = el.requestFullscreen(); if (r && r.catch) r.catch(() => {}); } } catch (e) { /* fine */ }
+  }
+  pad.code = code; pad.want = true; pad.fail = null; pad.ever = false; pad.slow = false; pad.view = null; pad.since = now(); pad.fullTries = 0; pad.gone = 0; pad.viewN = 0;
+  sess.set('room', code); show('pad'); padConnect();
+}
+function padLeave() {
+  pad.want = false; clearTimeout(pad.retryT); padDrop(); pad.view = null; sess.set('room', '');
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* fine */ }
+  show('title');
+}
+setInterval(() => {                            // the phone's own watch on the link
+  if (!pad.want) return;
+  const t = now();
+  if (pad.linked && t - pad.lastPing > 3000) padLost();
+  if (!pad.linked && !pad.fail && !pad.slow && t - pad.since > 15000) { pad.slow = true; renderPad(); }
+}, 500);
+
+function pbtn(act, label, cls) { return '<button class="' + cls + '" data-act="' + act + '">' + label + '</button>'; }
+function renderPad() {
+  const v = pad.view, z = $('padzone'), info = $('pinfo');
+  $('pad').style.setProperty('--me', v ? COL[v.me] : '#B4BECC');
+  z.classList.toggle('sA', !!v && v.style === 'A'); z.classList.toggle('sB', !v || v.style !== 'A'); z.classList.toggle('lefty', pad.lefty);
+  $('padLetter').textContent = v ? v.role : '';
+  $('padRole').textContent = v ? (v.role === 'X' ? 'CHASE!' : 'RUN!') : '';
+  let h = '';
+  if (pad.fail) {
+    h += '<div class="pl2">' + esc(pad.fail[0]) + '</div>' + (pad.fail[1] ? '<div class="pl3">' + esc(pad.fail[1]) + '</div>' : '');
+    h += pbtn('retry', 'TRY AGAIN', 'big go') + pbtn('leave', 'LEAVE', 'mid');
+  } else if (!pad.linked || !v) {
+    h += pad.ever ? '<div class="pl2">Link lost.</div><div class="pl2">Reconnecting...</div>' : '<div class="pl2">Linking to game ' + esc(pad.code) + '...</div>';
+    if (pad.slow) h += '<div class="pl3">Still no link.</div><div class="pl3">Put this phone and the tablet on the same Wi-Fi or hotspot.</div>' + pbtn('retry', 'TRY AGAIN', 'big go');
+    h += pbtn('leave', 'LEAVE', 'mid');
+  } else if (v.ph === 'LIVE' || v.ph === 'COUNT') {
+    info.classList.add('hide'); return;        // during a round the phone is nothing but the pad
+  } else {
+    const o = NAME[other(v.me)];
+    h += '<div class="pl1">YOU ARE ' + NAME[v.me] + '</div>';
+    if (v.ph === 'RESULT' && v.res) {
+      const iChased = v.res.ch === v.me;
+      if (v.res.k === 'tag') h += '<div class="pbig">TAGGED IN ' + esc(v.res.tm) + 's</div><div class="pl2">' + (iChased ? 'You caught ' + o + '.' : o + ' caught you.') + '</div>';
+      else h += '<div class="pbig">ESCAPED!</div><div class="pl2">' + (iChased ? o + ' got away.' : 'You got away.') + '</div>';
+    } else {
+      h += '<div class="pl2">Next round you are ' + v.role + '.</div><div class="pl2">' + (v.role === 'X' ? 'CHASE THE O.' : 'RUN FROM THE X.') + '</div>';
+      h += v.style === 'A'
+        ? '<div class="pl3">Style A: two thumbs.</div><div class="pl3">One thumb steers: push it and hold.</div><div class="pl3">The other thumb rubs the strip to sprint.</div>'
+        : '<div class="pl3">Style B: one thumb.</div><div class="pl3">Stroke the way you want to run.</div>';
+      h += '<div class="pl3">Game ' + esc(v.room) + '.</div><div class="pl3">GOLD ' + (+v.sc[0] || 0) + ', BLUE ' + (+v.sc[1] || 0) + '.</div>';
+      h += pbtn('flip', 'Across the table: ' + (pad.flip ? 'ON' : 'OFF'), 'mid' + (pad.flip ? ' on' : ''));
+      h += '<div class="pl3">Turn it on if you sit facing the other player.</div>';
+      if (v.style === 'A') h += pbtn('lefty', 'Left-handed: ' + (pad.lefty ? 'ON' : 'OFF'), 'mid' + (pad.lefty ? ' on' : ''));
+      h += pbtn('leave', 'LEAVE', 'mid');
+    }
+  }
+  $('pinfoIn').innerHTML = h; info.classList.remove('hide');
+}
+// outside the stroke areas too, a touch on the pad screen never scrolls or swipes the page back (the buttons above still work)
+for (const ev of ['touchstart', 'touchmove']) $('pad').addEventListener(ev, e => { if (e.cancelable && !e.target.closest('#pinfo')) e.preventDefault(); }, { passive: false });
+$('pinfo').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'leave') padLeave();
+  else if (a === 'retry') { audioUnlock(); wakeOn(); pad.want = true; pad.fail = null; pad.slow = false; pad.fullTries = 0; pad.gone = 0; pad.since = now(); padConnect(); }
+  else if (a === 'flip') { pad.flip = !pad.flip; store.set('flip', pad.flip); renderPad(); }
+  else if (a === 'lefty') { pad.lefty = !pad.lefty; store.set('lefty', pad.lefty); renderPad(); }
+});
+
+// ===== ui.js : title, join, the between-rounds panel, pause, tuning panel, start-up =====
+let pauseOpen = false, tuneOpen = false;
+function show(name) { for (const id of ['title', 'join', 'game', 'pad']) $(id).classList.toggle('on', id === name); }
+const fmt = v => String(+(+v).toFixed(2));
+
+// ----- title -----
+function syncTitle() {
+  $('bSound').textContent = 'Sound: ' + (soundOn ? 'ON' : 'OFF');
+  $('bDevKeep').classList.toggle('hide', !dev);
+  $('bDevKeep').textContent = 'Keep developer menu on: ' + (devKeep ? 'ON' : 'OFF');
+  $('claudeNote').classList.toggle('hide', !isClaudeLink);
+}
+$('bVer').textContent = VERSION;
+let verTaps = 0, verT = 0;
+$('bVer').addEventListener('click', () => {                 // five taps on the version number opens the developer menu
+  const t = now(); if (t - verT > 3000) verTaps = 0; verT = t;
+  if (++verTaps >= 5) { dev = true; verTaps = 0; syncTitle(); }
+});
+$('bDevKeep').addEventListener('click', () => { devKeep = !devKeep; store.set('dev', devKeep); syncTitle(); });
+$('bSound').addEventListener('click', () => { soundOn = !soundOn; store.set('sound', soundOn); audioUnlock(); syncTitle(); if (soundOn) SFX.join(); });
+$('bHost').addEventListener('click', () => enterGame('host'));
+$('bLocal').addEventListener('click', () => enterGame('local'));
+$('bJoin').addEventListener('click', () => showJoin(''));
+
+function enterGame(mode) {
+  audioUnlock(); wakeOn();                                  // the tablet stays awake too
+  G.mode = mode; G.phase = 'READY'; G.round = 0; G.chaser = 2; G.t = 0; G.score = { 1: 0, 2: 0 }; G.last = null;
+  G.cones = false; G.mouseSlot = 0; G.paused = null; G.burst = null; G.trails.length = 0; G.goFlash = 0;
+  G.men[1] = mkMan(1); G.men[2] = mkMan(2);
+  // Phones start on Style A (two thumbs). Two-on-one-tablet starts on Style B, which needs only one thumb each.
+  G.men[1].style = G.men[2].style = mode === 'host' ? 'A' : 'B';
+  placeMen(); pauseOpen = false; tuneOpen = false;
+  $('pause').classList.add('hide'); $('tune').classList.add('hide');
+  show('game'); layout();
+  if (mode === 'host') hostOpen(); else syncUi();
+}
+function quitGame() {
+  hostClose(); G.mode = null; pauseOpen = false; tuneOpen = false;
+  try { if (document.pointerLockElement) document.exitPointerLock(); } catch (e) { /* fine */ }
+  show('title'); syncTitle();
+}
+
+// ----- join -----
+function showJoin(code) {
+  const tap = code.length === 4;                            // came from the QR code, or coming back after a reload
+  $('joinTyped').classList.toggle('hide', tap); $('bTapJoin').classList.toggle('hide', !tap);
+  $('tapCode').textContent = code; $('bTapJoin').dataset.code = code; $('joinMsg').innerHTML = ''; $('codeInp').value = '';
+  show('join');
+}
+$('codeInp').addEventListener('input', () => { const i = $('codeInp'); i.value = i.value.replace(/\D/g, '').slice(0, 4); });
+function joinTyped() {
+  const c = $('codeInp').value.replace(/\D/g, '');
+  if (c.length !== 4) { $('joinMsg').innerHTML = '<div>Type all four digits.</div>'; return; }
+  $('codeInp').blur(); padJoin(c);
+}
+$('bJoinGo').addEventListener('click', joinTyped);
+$('codeInp').addEventListener('keydown', e => { if (e.key === 'Enter') joinTyped(); });
+$('bTapJoin').addEventListener('click', () => padJoin($('bTapJoin').dataset.code));
+$('bJoinBack').addEventListener('click', () => { sess.set('room', ''); show('title'); });
+
+// ----- the between-rounds panel on the tablet -----
+function lastLine() {
+  const L = G.last; if (!L) return '';
+  return L.kind === 'tag' ? NAME[L.chaser] + ' caught ' + NAME[L.runner] + ' in ' + L.time.toFixed(1) + 's.' : NAME[L.runner] + ' got away from ' + NAME[L.chaser] + '.';
+}
+function renderPanel() {
+  let h = '<div class="pwrap">';
+  if (G.mode === 'host') {
+    h += '<div class="joinbox">';
+    if (net.err) {
+      h += '<div class="big2">' + esc(net.err[0]) + '</div>' + (net.err[1] ? '<div class="lbl">' + esc(net.err[1]) + '</div>' : '') + '<button class="big go" data-act="retry">TRY AGAIN</button>';
+    } else if (!net.ready) {
+      h += '<div class="big2">Creating room...</div>';
+    } else {
+      if (!net.sig) h += '<div class="note">The room dropped off the internet.</div><div class="note">Reconnecting...</div>';
+      h += '<div class="lbl">Phones: scan this.</div><canvas id="qr"></canvas><div class="lbl">Or open this page on the phone and type:</div><div class="code">' + net.code + '</div><div class="addr">' + esc(location.host + location.pathname) + '</div>';
+    }
+    h += '<div class="note">Best on the same Wi-Fi or a phone hotspot.</div><div class="note">Turn off VPNs.</div></div>';
+  }
+  h += '<div class="ctl">';
+  if (G.last) h += '<div class="last">' + lastLine() + '</div>';
+  h += '<div class="score"><span class="c1">GOLD ' + G.score[1] + '</span><span>:</span><span class="c2">' + G.score[2] + ' BLUE</span></div>';
+  for (const s of [1, 2]) {
+    const m = G.men[s], mouse = G.mouseSlot === s;
+    h += '<div class="prow"><div class="pname c' + s + '">' + NAME[s] + ' is ' + letter(s) + ' and ' + (s === G.chaser ? 'chases' : 'runs') + '.</div>';
+    if (mouse) h += '<div class="pst">Driven by the mouse or trackball, in Style B.</div>';
+    else h += '<div class="sty"><button data-act="style" data-s="' + s + '" data-v="A" class="' + (m.style === 'A' ? 'on' : '') + '">A: two thumbs</button><button data-act="style" data-s="' + s + '" data-v="B" class="' + (m.style === 'B' ? 'on' : '') + '">B: trackball</button></div>';
+    h += '<div class="pst" id="pst' + s + '"></div></div>';
+  }
+  if (G.mode === 'local' && (G.men[1].style === 'A' || G.men[2].style === 'A')) {
+    h += '<div class="note">Style A here puts up to four thumbs on one screen.</div><div class="note">An iPad can take four fingers as a swipe to another app.</div><div class="note">If that happens, use Style B here.</div>';
+  }
+  h += '<div class="opts"><button data-act="cones" class="' + (G.cones ? 'on' : '') + '">Two cones: ' + (G.cones ? 'ON' : 'OFF') + '</button><button data-act="mouse" class="' + (G.mouseSlot ? 'on' : '') + '">Mouse or trackball drives: ' + (G.mouseSlot ? NAME[G.mouseSlot] : 'nobody') + '</button></div>';
+  h += '<button class="big go" data-act="start"' + (canStart() ? '' : ' disabled') + '>START ROUND</button>';
+  if (!canStart()) h += '<div class="note">START ROUND lights up when both players are linked.</div>';
+  h += '<div class="opts">' + (dev ? '<button data-act="tune">TUNE</button>' : '') + '<button data-act="quit">QUIT TO TITLE</button></div>';
+  h += '</div></div>';
+  $('panel').innerHTML = h; drawQR(); updStatus();
+}
+$('panel').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b || b.disabled) return;
+  audioUnlock();
+  const a = b.dataset.act, s = +b.dataset.s;
+  if (a === 'start') startRound();
+  else if (a === 'style') { G.men[s].style = b.dataset.v; syncUi(); sendView(s); }
+  else if (a === 'cones') { G.cones = !G.cones; syncUi(); }
+  else if (a === 'mouse') { G.mouseSlot = (G.mouseSlot + 1) % 3; if (G.mouseSlot) G.men[G.mouseSlot].style = 'B'; syncUi(); sendViews(); }
+  else if (a === 'tune') openTune();
+  else if (a === 'quit') quitGame();
+  else if (a === 'retry') hostOpen();
+});
+function updStatus() {                                     // refreshed once a second, so the numbers can be read
+  if (!G.mode) return;
+  for (const s of [1, 2]) {
+    const el = $('pst' + s), S = net.slots[s];
+    let d = null, h = '';
+    if (G.mode === 'host') {
+      d = delayOf(s);
+      if (G.mouseSlot === s) h = '';
+      else if (S.alive) h = '<div>Phone linked.</div>' + (d ? '<div>Delay: ' + d.avg + ' ms average, ' + d.worst + ' ms worst.</div>' : '');
+      else if (S.cid) h = '<div>Phone dropped.</div><div>Waiting for it to come back.</div>';
+      else h = '<div>Waiting for a phone.</div>';
+    }
+    if (el && G.mouseSlot !== s) el.innerHTML = h;
+    const tl = $('tDelay' + s);
+    if (tl) tl.innerHTML = G.mode !== 'host' ? '' : (d ? '<div>' + NAME[s] + ' link: ' + d.avg + ' ms average, ' + d.worst + ' ms worst.</div><div>' + NAME[s] + ' phone wait: ' + d.wait + ' ms.</div><div>' + NAME[s] + ' tablet draw: ' + d.draw + ' ms.</div>' : '<div>' + NAME[s] + ': no phone linked.</div>');
+  }
+}
+setInterval(updStatus, 1000);
+
+// ----- one place that makes the screen match the game -----
+function syncUi() {
+  if (!G.mode) return;
+  syncLocalPads();
+  const live = G.phase === 'LIVE' || G.phase === 'COUNT';
+  const ready = G.phase === 'READY';
+  $('panel').classList.toggle('hide', !ready); if (ready) renderPanel();
+  const r = $('result');
+  if (G.phase === 'RESULT' && G.last) {
+    const L = G.last, tag = L.kind === 'tag';
+    $('res1').textContent = tag ? 'TAGGED IN ' + L.time.toFixed(1) + 's' : 'ESCAPED!';
+    $('res2').textContent = tag ? NAME[L.chaser] + ' caught ' + NAME[L.runner] + '.' : NAME[L.runner] + ' got away from ' + NAME[L.chaser] + '.';
+    $('res3').textContent = NAME[L.runner] + ' chases next round.';
+    // the card is measured and put clear of the spot where the round ended, so it never covers the tag
+    r.classList.remove('hide');
+    const ch = r.offsetHeight, ty = FY + L.y * FS, gap = (R + 2) * FS;
+    const top = ty + gap + ch <= FY + H * FS - 4 ? ty + gap : Math.max(8, Math.min(FY + 7.2 * FS, ty - gap - ch));
+    r.style.top = Math.round(top) + 'px';
+  } else r.classList.add('hide');
+  $('bPause').classList.toggle('hide', !live || pauseOpen);
+  $('bTuneC').classList.toggle('hide', !(live && dev && devKeep) || tuneOpen || pauseOpen);
+  const n = $('notice');
+  if (live && G.paused === 'link') {
+    const s = present(1) ? 2 : 1;
+    n.innerHTML = '<div>' + NAME[s] + "'s phone dropped.</div><div>The round holds until it is back.</div>"; n.classList.remove('hide');
+  } else if (!(live && now() < G.noticeUntil)) n.classList.add('hide');
+  if (!live && pauseOpen) closePause();
+}
+
+// ----- pause (the way out of a round) -----
+function openPause() {
+  if (!(G.phase === 'LIVE' || G.phase === 'COUNT')) return;
+  pauseOpen = true; G.paused = 'menu';
+  $('pause').innerHTML = '<div class="pwrap"><div class="ctl"><div class="score">PAUSED</div><button class="big go" data-act="resume">RESUME</button><button class="big" data-act="end">END ROUND</button><div class="note">Ending the round scores nothing.</div><div class="opts">' + (dev ? '<button data-act="tune">TUNE</button>' : '') + '<button data-act="quit">QUIT TO TITLE</button></div></div></div>';
+  $('pause').classList.remove('hide'); syncUi();
+}
+function closePause() { pauseOpen = false; if (G.paused === 'menu') G.paused = null; $('pause').classList.add('hide'); }
+$('bPause').addEventListener('click', openPause);
+$('pause').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'resume') { closePause(); syncUi(); }
+  else if (a === 'end') { closePause(); abortRound(); }
+  else if (a === 'tune') openTune();
+  else if (a === 'quit') { closePause(); quitGame(); }
+});
+
+// ----- tuning panel (developer menu) -----
+function tuneText() {
+  let t = 'HM Table Game ' + VERSION + ' settings\n';
+  for (const [k, label, , , , unit] of SLIDERS) t += label + ': ' + fmt(tune[k]) + ' ' + unit + '\n';
+  return t;
+}
+function openTune() { tuneOpen = true; renderTune(); $('tune').classList.remove('hide'); syncUi(); }
+function closeTune() { tuneOpen = false; $('tune').classList.add('hide'); syncUi(); }
+function renderTune() {
+  let h = '<h3>TUNING</h3><div class="tline">Changes apply at once, even mid-round.</div>';
+  for (const [k, label, mn, mx, st, unit] of SLIDERS) {
+    h += '<label class="sl"><div class="h"><span>' + label + '</span><b id="tv_' + k + '">' + fmt(tune[k]) + '</b></div><input type="range" data-k="' + k + '" min="' + mn + '" max="' + mx + '" step="' + st + '" value="' + tune[k] + '"><div class="u">' + unit + '</div></label>';
+  }
+  h += '<button class="mid" data-act="reset">RESET TO DEFAULTS</button>';
+  h += '<div class="tline" id="tDelay1"></div><div class="tline" id="tDelay2"></div>';
+  h += '<div class="tline">Touch and screen hardware add roughly 25 to 50 ms more.</div><div class="tline">A browser cannot measure that part.</div>';
+  h += '<textarea id="tuneOut" readonly></textarea><button class="mid" data-act="copy">COPY SETTINGS</button><div class="tline" id="tCopied"></div>';
+  h += '<button class="mid" data-act="keep">Keep developer menu on: ' + (devKeep ? 'ON' : 'OFF') + '</button><button class="big" data-act="close">CLOSE</button>';
+  $('tune').innerHTML = h; $('tuneOut').value = tuneText(); updStatus();
+}
+$('tune').addEventListener('input', e => {
+  const k = e.target && e.target.dataset && e.target.dataset.k; if (!k || !(k in DEF)) return;
+  tune[k] = +e.target.value; $('tv_' + k).textContent = fmt(tune[k]); store.set('tune', tune); $('tuneOut').value = tuneText();
+});
+$('tune').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'close') closeTune();
+  else if (a === 'reset') { Object.assign(tune, DEF); store.set('tune', tune); renderTune(); }
+  else if (a === 'keep') { devKeep = !devKeep; store.set('dev', devKeep); renderTune(); syncUi(); }
+  else if (a === 'copy') {
+    const ta = $('tuneOut'), done = ok => { $('tCopied').textContent = ok ? 'Copied.' : 'Select the text above and copy it.'; };
+    const fallback = () => { try { ta.focus(); ta.select(); done(document.execCommand('copy')); } catch (_) { done(false); } };
+    try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(ta.value).then(() => done(true), fallback); else fallback(); } catch (_) { fallback(); }
+  }
+});
+$('bTuneC').addEventListener('click', openTune);
+
+// ----- waking up, and start-up -----
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (wakeWanted) wakeOn();
+  if (pad.want && (!pad.linked || now() - pad.lastPing > 3000)) { pad.since = now(); pad.slow = false; padConnect(); }   // a phone waking up goes straight back for its place
+});
+document.addEventListener('gesturestart', e => e.preventDefault());      // no pinch-zoom anywhere
+document.addEventListener('dblclick', e => e.preventDefault());
+
+window.HMT = { G, tune, net, pad, TXT, fieldShare, layout, hostPing, VERSION };   // for the tests and for poking at it from a console
+syncTitle();
+requestAnimationFrame(frame);
+(function boot() {
+  const qs = new URLSearchParams(location.search);
+  let code = (qs.get('join') || '').replace(/\D/g, '');
+  if (code.length !== 4) { const hs = (location.hash || '').replace(/\D/g, ''); code = hs.length === 4 ? hs : ''; }
+  if (code) { try { history.replaceState(null, '', location.pathname); } catch (e) { /* fine */ } }   // so a reload later doesn't loop into an old room
+  else code = sess.get('room');
+  if (code && code.length === 4) showJoin(code);
+})();
+})();
+</script>
+</body>
+</html>
